@@ -216,6 +216,10 @@ $('salir').addEventListener('click', () => {
 $('refrescar').addEventListener('click', () => cargar().catch((e) => alert(e.message)));
 
 // ── dibujado ───────────────────────────────────────────────────────────────
+// El correo lo escribió quien pagó y esta página tiene la clave del panel: va
+// como texto, nunca como HTML.
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 function tabla(el, cabeceras, filas, vacio) {
   if (!filas.length) {
     el.innerHTML = `<tr><td class="sub" style="border:0">${vacio}</td></tr>`;
@@ -254,7 +258,7 @@ function dibujar(d) {
   tabla($('tablaPlanes'),
     [{ t: 'Plan' }, { t: 'Ventas', num: true }, { t: 'Bruto', num: true }, { t: 'Neto', num: true }],
     Object.entries(v.porPlan || {}).sort((a, b) => b[1].neto - a[1].neto)
-      .map(([p, x]) => [p, entero(x.ventas), plata(x.bruto, m), plata(x.neto, m)]),
+      .map(([p, x]) => [esc(p), entero(x.ventas), plata(x.bruto, m), plata(x.neto, m)]),
     'Todavía no hay ventas aprobadas.');
 
   const meses = Object.entries(v.porMes || {}).sort((a, b) => a[0].localeCompare(b[0]));
@@ -267,11 +271,11 @@ function dibujar(d) {
 
   const estado = (s) => s === 'approved' ? '<span class="pill ok">aprobado</span>'
     : (s === 'pending' || s === 'in_process') ? '<span class="pill esp">pendiente</span>'
-    : `<span class="pill mal">${s}</span>`;
+    : `<span class="pill mal">${esc(s)}</span>`;
   tabla($('tablaPagos'),
     [{ t: 'Fecha' }, { t: 'Plan' }, { t: 'Correo' }, { t: 'Medio' },
      { t: 'Monto', num: true }, { t: 'Estado' }],
-    (v.ultimos || []).map((p) => [fecha(p.fecha), p.plan, p.correo, p.medio,
+    (v.ultimos || []).map((p) => [fecha(p.fecha), esc(p.plan), esc(p.correo), esc(p.medio),
       plata(p.monto, m), estado(p.estado)]),
     'Todavía no entró ningún pago.');
 

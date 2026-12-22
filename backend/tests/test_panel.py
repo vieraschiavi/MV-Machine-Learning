@@ -152,3 +152,14 @@ def test_probar_claves_sin_parar_deja_de_servir():
 def test_las_tres_puertas_del_panel_usan_el_freno(archivo):
     texto = (PANEL.parent / archivo).read_text(encoding="utf-8")
     assert "claveDelPanel(req, " in texto and "claveValida(" not in texto
+
+
+def test_lo_que_escribe_el_comprador_no_entra_como_html():
+    """La página tiene la clave del panel en sessionStorage: un correo con
+    etiquetas adentro se la llevaba."""
+    html = (PANEL.parents[1] / "web" / "panel.html").read_text(encoding="utf-8")
+    assert "esc(p.plan), esc(p.correo), esc(p.medio)" in html
+    linea = next(x for x in html.splitlines() if x.startswith("const esc = "))
+    r = subprocess.run(["node", "-e", linea + "console.log(esc('<img src=x onerror=a()>'))"],
+                       capture_output=True, encoding="utf-8", timeout=60)
+    assert "<" not in r.stdout and r.stdout.startswith("&#60;img")
