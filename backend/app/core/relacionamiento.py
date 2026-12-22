@@ -106,6 +106,8 @@ def _similitud(inter: pd.DataFrame) -> pd.DataFrame:
     n = eng["id_contenido"].value_counts()
     par = eng.merge(eng, on="id_contacto", suffixes=("_o", ""))
     par = par[par["id_contenido_o"] != par["id_contenido"]]
+    if par.empty:  # sin pares, `map` devuelve texto y el producto falla en pandas 3.1
+        return pd.DataFrame(columns=["origen", "id_contenido", "sim"])
     co = par.groupby(["id_contenido_o", "id_contenido"]).size().rename("co").reset_index()
     co["sim"] = co["co"] / np.sqrt(co["id_contenido_o"].map(n) * co["id_contenido"].map(n))
     # Con una sola persona en común no hay patrón: es una coincidencia.
