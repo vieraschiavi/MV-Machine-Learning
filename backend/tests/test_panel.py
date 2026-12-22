@@ -127,3 +127,28 @@ def test_la_clave_del_panel_se_compara_sin_filtrar_el_tiempo():
                        capture_output=True, encoding="utf-8", timeout=60)
     assert r.returncode == 0, r.stderr[-500:]
     assert json.loads(r.stdout) == [True, False, False, False, False, False]
+
+
+def test_probar_claves_sin_parar_deja_de_servir():
+    """Con la clave del panel se emiten licencias gratis: a los diez fallos de un
+    mismo origen se deja de comparar, aunque después llegue la buena."""
+    firmar = PANEL.parent / "_firmar.js"
+    guion = (
+        f"import {{ claveDelPanel }} from {json.dumps(firmar.as_uri())};\n"
+        "const de = (ip) => ({ headers: { 'x-forwarded-for': ip } });\n"
+        "const r = [claveDelPanel(de('1.1.1.1'), 'buena', 'buena')];\n"
+        "for (let i = 0; i < 10; i++) claveDelPanel(de('2.2.2.2'), 'mala' + i, 'buena');\n"
+        "r.push(claveDelPanel(de('2.2.2.2'), 'buena', 'buena'));\n"
+        "r.push(claveDelPanel(de('3.3.3.3'), 'buena', 'buena'));\n"
+        "console.log(JSON.stringify(r));\n"
+    )
+    r = subprocess.run(["node", "--input-type=module", "-e", guion],
+                       capture_output=True, encoding="utf-8", timeout=60)
+    assert r.returncode == 0, r.stderr[-500:]
+    assert json.loads(r.stdout) == [True, False, True]
+
+
+@pytest.mark.parametrize("archivo", ["panel.js", "licencia.js", "estado.js"])
+def test_las_tres_puertas_del_panel_usan_el_freno(archivo):
+    texto = (PANEL.parent / archivo).read_text(encoding="utf-8")
+    assert "claveDelPanel(req, " in texto and "claveValida(" not in texto

@@ -214,3 +214,64 @@ def test_la_clave_de_acceso_no_sobrevive_a_cerrar_la_pestana():
     assert "sessionStorage" in api, "la clave de acceso no usa sessionStorage"
     assert "localStorage.setItem('mv.acceso'" not in api, (
         "la clave de acceso se guarda en localStorage: sobrevive al navegador")
+
+
+# ═══════════════════════════════════════ sin token, sólo la propia interfaz ══
+@pytest.mark.parametrize(("host", "origen", "pasa"), [
+    ("127.0.0.1:8000", None, True),                              # curl, un script
+    ("127.0.0.1:8000", "http://127.0.0.1:8000", True),           # la interfaz
+    ("localhost:8000", "http://localhost:8000", True),
+    ("[::1]:8000", "http://[::1]:8000", True),
+    ("192.168.0.10:8000", "http://192.168.0.10:8000", True),
+    ("pc-de-ana:8000", "http://pc-de-ana:8000", True),
+    ("127.0.0.1:8000", "https://otra-pagina.com", False),        # CSRF
+    ("127.0.0.1:8000", "null", False),                           # iframe sin origen
+    ("otra-pagina.com:8000", "http://otra-pagina.com:8000", False),   # DNS rebinding
+    ("otra-pagina.com:8000", None, False),
+])
+def test_otra_pagina_no_le_habla_al_programa(entorno, host, origen, pasa):
+    entorno.delenv("MV_CORS_ORIGINS", raising=False)
+    assert S.pedido_propio(host, origen) is pasa
+
+
+def test_un_origen_habilitado_a_mano_pasa(entorno):
+    entorno.setenv("MV_CORS_ORIGINS", "https://bi.cliente.com")
+    assert S.origenes_permitidos() == ["https://bi.cliente.com"]
+    assert S.pedido_propio("bi.cliente.com", None)
+    assert S.pedido_propio("127.0.0.1:8000", "https://bi.cliente.com")
+
+
+def test_la_api_rechaza_un_origen_ajeno_y_no_abre_cors(entorno):
+    """De fábrica respondía «Access-Control-Allow-Origin: *» sin token: cualquier
+    página abierta en el navegador leía los datasets de 127.0.0.1."""
+    from app.main import app
+    from fastapi.testclient import TestClient
+
+    entorno.delenv("MV_CORS_ORIGINS", raising=False)
+    cliente = TestClient(app)
+    ajeno = cliente.get("/api/datasets", headers={"Origin": "https://otra-pagina.com"})
+    assert ajeno.status_code == 403
+    assert "access-control-allow-origin" not in ajeno.headers
+    assert cliente.get("/api/datasets").status_code == 200
+
+
+def test_la_interfaz_no_sirve_una_carpeta_hermana(entorno, tmp_path, monkeypatch):
+    """`startswith` sobre texto dejaba pasar «frontend-privado» por «frontend»."""
+    from app import main
+
+    hermana = tmp_path / "frontend-privado"
+    hermana.mkdir()
+    (hermana / "secreto.txt").write_text("x", encoding="utf-8")
+    interfaz = tmp_path / "frontend"
+    interfaz.mkdir()
+    (interfaz / "index.html").write_text("inicio", encoding="utf-8")
+    monkeypatch.setattr(main, "settings", type("S", (), {"frontend_dir": interfaz})())
+    assert main.spa("../frontend-privado/secreto.txt").path == interfaz / "index.html"
+
+
+def test_la_ventana_no_navega_a_un_sitio_que_se_disfraza_de_local():
+    """«http://127.0.0.1:8474@otro.com» empieza igual que la dirección local."""
+    from pathlib import Path
+
+    main_cjs = Path(__file__).resolve().parents[2] / "desktop" / "electron" / "main.cjs"
+    assert "url.startsWith(`http://127.0.0.1:${PORT}/`)" in main_cjs.read_text(encoding="utf-8")

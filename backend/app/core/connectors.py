@@ -28,6 +28,7 @@ import pandas as pd
 
 from ..config import settings  # noqa: F401
 from . import conector_aas as AASC
+from . import sql_lectura as SQLL
 from . import storage as S
 from . import workspace
 
@@ -63,7 +64,17 @@ SOLO_LECTURA = re.compile(r"^(select|with)\b", re.I)
 # tabla` de SQL Server.
 DANGEROUS = re.compile(
     r"\b(insert|update|delete|drop|truncate|alter|create|grant|revoke|merge|exec|execute|"
-    r"sp_|xp_|into|backup|restore|attach|vacuum|pragma|copy|load_extension)\b", re.I)
+    r"sp_|xp_|into|backup|restore|attach|vacuum|pragma|copy|load_extension|"
+    # Leen o escriben archivos del servidor del cliente, o ejecutan el SQL que
+    # reciben como texto: un SELECT que las llama no es sólo una lectura.
+    r"load_file|pg_read_\w+|pg_ls_\w+|lo_export|lo_import|dblink\w*|"
+    r"(?:query|table|schema|database|cursor)_to_xml\w*|openrowset|opendatasource|openquery)\b", re.I)
+
+# SQL Server encadena sentencias SIN «;» («SELECT 1 SHUTDOWN»). Son palabras
+# reservadas de T-SQL: sin corchetes no pueden ser una columna.
+DANGEROUS_TSQL = re.compile(
+    r"\b(dbcc|kill|deny|shutdown|reconfigure|waitfor|writetext|updatetext|setuser|"
+    r"trigger|declare|set|commit)\b", re.I)
 
 
 class ConnectionError_(RuntimeError):
@@ -348,7 +359,7 @@ def preview(p: dict[str, Any], sql: str, limit: int = 100, schema: str | None = 
             return _filas(AASC.leer(p, sql, limit, schema), limit)
         except AASC.ErrorAAS as exc:
             raise ConnectionError_(str(exc)) from exc
-    guard(sql)
+    guard(sql, p.get("engine"))
     engine = make_engine(p)
     try:
         with engine.connect() as con:
@@ -360,19 +371,7 @@ def preview(p: dict[str, Any], sql: str, limit: int = 100, schema: str | None = 
         engine.dispose()
 
 
-def _sin_ruido(sql: str) -> str:
-    """La consulta sin comentarios y sin literales de texto.
-
-    Los literales se sacan porque el control mira palabras: sin esto,
-    ``WHERE nota LIKE '%delete%'`` se rechazaba como si borrara algo, y
-    ``VACUUM INTO '/ruta'`` se escondía detrás de su propia ruta.
-    """
-    s = re.sub(r"--.*?$|/\*.*?\*/", " ", sql, flags=re.S | re.M)
-    s = re.sub(r"'(?:''|[^'])*'", "''", s)
-    return s.strip()
-
-
-def guard(sql: str) -> None:
+def guard(sql: str, engine: str | None = None) -> None:
     """El conector es de sólo lectura, y eso se decide por lista blanca.
 
     La base del otro lado suele ser la de producción de un cliente. Enumerar
@@ -380,8 +379,23 @@ def guard(sql: str) -> None:
     un archivo, ``ATTACH DATABASE`` creó otro, y ninguno de los dos figuraba en
     ninguna lista—: se exige que la consulta sea una lectura, y recién después
     se mira si esconde una escritura adentro.
+
+    Se mira el código sin comentarios y sin textos (``WHERE nota LIKE
+    '%delete%'`` no borra nada), leído como lo lee ``engine``.
     """
-    s = _sin_ruido(sql)
+    for variante in SQLL.variantes(engine):
+        _guard_variante(sql, variante)
+
+
+def _guard_variante(sql: str, variante: str) -> None:
+    if variante.startswith("mysql") and re.search(r"/\*M?!", sql):
+        raise ConnectionError_(
+            "El conector es de sólo lectura: no acepta comentarios ejecutables («/*! … */»).")
+    if variante == "postgres" and re.search(r'(?i)\bu&"', sql):
+        raise ConnectionError_(
+            "El conector es de sólo lectura: no acepta nombres escritos con códigos (U&).")
+    piezas = SQLL.codigo_sql(sql, variante)
+    s = SQLL.para_buscar(piezas).strip()
     if not s:
         raise ConnectionError_("La consulta está vacía.")
     if not SOLO_LECTURA.match(s):
@@ -389,11 +403,12 @@ def guard(sql: str) -> None:
         raise ConnectionError_(
             f"El conector es de sólo lectura y «{verbo.group(0) if verbo else s[:20]}» no es una "
             "consulta de lectura. Empezá con SELECT, o con un WITH que termine en SELECT.")
-    if DANGEROUS.search(s):
+    if DANGEROUS.search(s) or (variante == "tsql" and DANGEROUS_TSQL.search(
+            SQLL.para_buscar(piezas, con_citados=False))):
         raise ConnectionError_(
             "La consulta contiene una sentencia de escritura. El conector es de sólo lectura: "
             "usá SELECT (o una vista) para extraer los datos.")
-    if s.count(";") > 1 or (";" in s[:-1]):
+    if ";" in s.rstrip("; \t\r\n"):
         raise ConnectionError_("Enviá una sola sentencia SELECT por consulta.")
 
 
@@ -434,7 +449,7 @@ def extract(p: dict[str, Any], sql: str, name: str,
 
     if p.get("engine") == AAS:
         return _extract_aas(p, sql, name, progress, max_rows, schema)
-    guard(sql)
+    guard(sql, p.get("engine"))
     engine = make_engine(p, timeout=60)
     t0 = time.time()
     stats = {"rows": 0}

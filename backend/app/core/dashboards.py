@@ -525,7 +525,7 @@ def export(ds_id: str, spec: dict | None, filters: dict | None,
     if fmt == "csv":
         out = workspace.dir_for("exports") / f"tablero_{stamp}.csv"
         cols = ", ".join(_q(c) for c in spec["table"]["columns"])
-        con = S.connect()
+        con = S.connect(escribe=out.parent)
         try:
             full = f"SELECT {cols} FROM {S.glob_expr(ds_id)}{where}"
             con.execute(f"COPY ({full}) TO '{out.as_posix()}' "

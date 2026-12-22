@@ -153,7 +153,8 @@ function crearVentana() {
     return { action: 'deny' };
   });
   ventana.webContents.on('will-navigate', (e, url) => {
-    if (!url.startsWith(`http://127.0.0.1:${PORT}`)) {
+    // con la barra final: «http://127.0.0.1:8474@otro.com» también empezaba igual
+    if (!url.startsWith(`http://127.0.0.1:${PORT}/`)) {
       e.preventDefault();
       if (url.startsWith('https://')) shell.openExternal(url);
     }

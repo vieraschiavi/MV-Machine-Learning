@@ -238,6 +238,18 @@ def test_el_release_owner_lleva_una_copia_que_no_pasa_por_el_instalador():
     assert "Instalar-en-otro-disco.bat" in archivos
 
 
+def test_en_un_repositorio_publico_el_owner_no_queda_a_la_vista():
+    """Lleva la licencia de dueño adentro: publicado en un repo público es el
+    producto completo regalado. Lo decide la visibilidad, no un comentario."""
+    yaml = pytest.importorskip("yaml")
+    privado = "github.event.repository.private"
+    assert _publicacion_owner()["with"]["draft"] == f"${{{{ !{privado} }}}}"
+    pasos = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["windows"]["steps"]
+    subidas = [p for p in pasos if "upload-artifact" in str(p.get("uses"))
+               and "OWNER" in str(p["with"]["path"])]
+    assert subidas and all(privado in str(p.get("if")) for p in subidas)
+
+
 def test_la_copia_portable_trae_la_carpeta_que_la_hace_portable():
     """Sin `datos/` adentro, el .zip escribe en el perfil del usuario igual.
 

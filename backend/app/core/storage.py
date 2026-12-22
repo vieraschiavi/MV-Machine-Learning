@@ -768,19 +768,51 @@ def glob_expr(ds_id: str) -> str:
     return f"read_parquet('{folder}/part-*.parquet', union_by_name=true)"
 
 
-def connect() -> duckdb.DuckDBPyConnection:
+def connect(escribe: Path | None = None) -> duckdb.DuckDBPyConnection:
+    """Conexión en memoria que sólo alcanza los datasets del workspace activo.
+
+    DuckDB lee y escribe archivos DESDE el SQL (`read_text('/etc/passwd')`,
+    `COPY … TO`, `INSTALL`), y acá entra SQL que escribe el usuario o la IA.
+    El límite lo pone el motor y no una lista de palabras: fuera de esas
+    carpetas no hay archivos, y la configuración queda trabada.
+    ``escribe`` suma la carpeta de salida de quien exporta.
+    """
     con = duckdb.connect(database=":memory:")
     con.execute("PRAGMA threads=4")
     # sin límite de memoria estricto: DuckDB derrama a disco si hace falta
-    con.execute(f"PRAGMA temp_directory='{(settings.data_dir / 'tmp').as_posix()}'")
+    tmp = settings.data_dir / "tmp"
+    con.execute(f"PRAGMA temp_directory='{_texto_sql(tmp.as_posix())}'")
+    carpetas = [workspace.dir_for("datasets"), tmp, *([escribe] if escribe else [])]
+    rutas = {r for c in carpetas for r in (c.as_posix(), c.resolve().as_posix())}
+    con.execute("SET allowed_directories=["
+                + ", ".join(f"'{_texto_sql(r)}'" for r in sorted(rutas)) + "]")
+    con.execute("SET enable_external_access=false")
+    con.execute("SET lock_configuration=true")
     return con
+
+
+def _texto_sql(valor: str) -> str:
+    return valor.replace("'", "''")
+
+
+def exigir_una_lectura(con: duckdb.DuckDBPyConnection, sql: str) -> None:
+    """Una sola sentencia y que sea SELECT, según el parser del propio DuckDB.
+
+    Sin esto, «SELECT 1) ; COPY … ; SELECT * FROM (SELECT 1» se escapa del
+    paréntesis que le pone alrededor quien arma la consulta.
+    """
+    sentencias = con.extract_statements(sql)
+    if len(sentencias) != 1 or sentencias[0].type != duckdb.StatementType.SELECT:
+        raise IngestError("Sólo se acepta una consulta de lectura (SELECT o WITH).")
 
 
 def query(ds_id: str, sql: str, params: list | None = None) -> pd.DataFrame:
     """Ejecuta SQL sobre el dataset. `{t}` se reemplaza por la tabla física."""
     con = connect()
     try:
-        return con.execute(sql.replace("{t}", glob_expr(ds_id)), params or []).df()
+        completo = sql.replace("{t}", glob_expr(ds_id))
+        exigir_una_lectura(con, completo)
+        return con.execute(completo, params or []).df()
     finally:
         con.close()
 

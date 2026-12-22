@@ -58,7 +58,10 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=os.environ.get("MV_CORS_ORIGINS", "*").split(","),
+    # La interfaz la sirve este mismo proceso: no hace falta ningún otro origen.
+    # Con «*» de fábrica, cualquier página abierta en el navegador leía los
+    # datos del usuario en 127.0.0.1.
+    allow_origins=S.origenes_permitidos(),
     allow_credentials=False, allow_methods=["*"], allow_headers=["*"],
 )
 
@@ -83,6 +86,15 @@ async def auth_middleware(request: Request, call_next):
         if not S.check(token):
             return JSONResponse(status_code=401,
                                 content={"detail": "Credencial de sesión inválida o ausente."})
+    return await call_next(request)
+
+
+@app.middleware("http")
+async def solo_desde_aca(request: Request, call_next):
+    """Sin token (`scripts/run.sh`), sólo responde a su propia interfaz."""
+    if not S.enabled() and not S.pedido_propio(request.headers.get("host"),
+                                               request.headers.get("origin")):
+        return JSONResponse(status_code=403, content={"detail": "Origen no permitido."})
     return await call_next(request)
 
 
@@ -181,7 +193,7 @@ if settings.frontend_dir.exists():
             return JSONResponse(status_code=404,
                                 content={"detail": f"Endpoint inexistente: /{path}"})
         candidate = (settings.frontend_dir / path).resolve()
-        if (str(candidate).startswith(str(settings.frontend_dir.resolve()))
+        if (candidate.is_relative_to(settings.frontend_dir.resolve())
                 and candidate.is_file()):
             return FileResponse(candidate)
         return FileResponse(settings.frontend_dir / "index.html")

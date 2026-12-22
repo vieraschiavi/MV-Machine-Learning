@@ -108,6 +108,35 @@ def test_consulta_sql_libre_solo_lectura(client, subido):
     assert malo.status_code == 400
 
 
+def test_la_consulta_libre_no_toca_el_disco(client, subido, tmp_path):
+    """DuckDB lee y escribe archivos desde el SQL. La consulta libre iba envuelta en
+    un paréntesis y sin más control: se leía cualquier archivo del equipo y, cerrando
+    el paréntesis, se escribía donde uno quisiera."""
+    secreto = tmp_path / "secreto.txt"
+    secreto.write_text("clave-del-cliente", encoding="utf-8")
+    robado = tmp_path / "robado.csv"
+    for sql in (f"SELECT * FROM read_text('{secreto.as_posix()}')",
+                f"SELECT '--' AS a, content FROM read_text('{secreto.as_posix()}')",
+                f"SELECT 1) ; COPY (SELECT 1) TO '{robado.as_posix()}'; SELECT * FROM (SELECT 1",
+                "SELECT 1) ; INSTALL httpfs; SELECT * FROM (SELECT 1"):
+        r = client.post(f"/api/datasets/{subido['id']}/query", json={"sql": sql})
+        assert r.status_code == 400, f"{sql} → {r.text[:200]}"
+        assert "clave-del-cliente" not in r.text
+    assert not robado.exists()
+
+
+def test_el_plan_de_etl_no_puede_traer_su_propio_sql_de_escritura(subido, tmp_path):
+    """El plan llega del navegador, con su SQL adentro."""
+    from app.core import etl, storage
+
+    robado = tmp_path / "robado.csv"
+    for sql in (f"SELECT 1 AS a; COPY (SELECT 1) TO '{robado.as_posix()}'",
+                f"SELECT * FROM read_text('{(tmp_path / 'nada').as_posix()}')"):
+        with pytest.raises((storage.IngestError, storage.duckdb.Error)):
+            etl.execute(subido["id"], {"sql": sql, "steps": []})
+    assert not robado.exists()
+
+
 def test_flujo_completo_etl_entrenamiento_y_exportacion(client, subido):
     # 1. proponer el ETL
     plan = client.post("/api/etl/propose",

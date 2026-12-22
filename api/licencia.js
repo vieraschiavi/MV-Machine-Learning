@@ -17,7 +17,7 @@
  *   CORREO_DESDE             remitente verificado
  *   SITIO                    URL pública, para armar el enlace de descarga
  */
-import { DIAS, claveValida, emitirLicencia } from './_firmar.js';
+import { DIAS, claveDelPanel, emitirLicencia } from './_firmar.js';
 
 const NIVELES = new Set(['demo', 'paid', 'owner']);
 
@@ -28,7 +28,7 @@ export default async function handler(req, res) {
   if (!esperada) {
     return res.status(503).json({ error: 'Falta PANEL_CLAVE en el servidor.' });
   }
-  if (!claveValida(req.headers['x-mv-panel'], esperada)) {
+  if (!claveDelPanel(req, req.headers['x-mv-panel'], esperada)) {
     return res.status(401).json({ error: 'Clave incorrecta.' });
   }
 

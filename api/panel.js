@@ -20,7 +20,7 @@
  *   GITHUB_TOKEN      opcional: sube el límite de consultas a GitHub
  *   REPO              opcional: "usuario/repositorio" de donde salen las descargas
  */
-import { claveValida } from './_firmar.js';
+import { claveDelPanel } from './_firmar.js';
 
 const REPO = process.env.REPO || 'vieraschiavi/MV-Machine-Learning';
 const PAGINA = 100;          // máximo que acepta la búsqueda de MercadoPago
@@ -148,7 +148,7 @@ export default async function handler(req, res) {
     });
   }
   const dada = req.headers['x-mv-panel'] || req.query?.clave;
-  if (!claveValida(dada, esperada)) {
+  if (!claveDelPanel(req, dada, esperada)) {
     // Sin pistas: el mismo mensaje si la clave falta o si está mal.
     return res.status(401).json({ error: 'Clave incorrecta.' });
   }

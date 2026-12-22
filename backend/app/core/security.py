@@ -15,6 +15,8 @@ from __future__ import annotations
 import hmac
 import os
 import secrets
+from ipaddress import ip_address
+from urllib.parse import urlsplit
 
 HEADER = "X-MV-Token"
 QUERY = "token"          # para EventSource y descargas, que no mandan encabezados
@@ -48,6 +50,38 @@ PUBLIC_EXACT = ("/", "/favicon.ico")
 
 def is_public(path: str) -> bool:
     return path in PUBLIC_EXACT or path.startswith(PUBLIC_PREFIXES)
+
+
+# ─────────────────────────────────────────────────── navegador ajeno ─────────
+def origenes_permitidos() -> list[str]:
+    """`MV_CORS_ORIGINS`, separados por coma. Vacío = ninguno (el default)."""
+    crudo = os.environ.get("MV_CORS_ORIGINS", "")
+    return [o.strip().rstrip("/") for o in crudo.split(",") if o.strip()]
+
+
+def pedido_propio(host: str | None, origen: str | None) -> bool:
+    """¿El pedido viene de la interfaz de este equipo, y no de otra página?
+
+    Se usa sólo cuando no hay token. Dos puertas: una página cualquiera que le
+    pega a 127.0.0.1 (el navegador manda su `Origin`), y un dominio que apunta
+    a 127.0.0.1 (DNS rebinding: ahí `Origin` y `Host` coinciden, pero el host
+    es un dominio). Un pedido sin `Origin` —curl, un script— pasa.
+    """
+    permitidos = origenes_permitidos()
+    if "*" in permitidos or (origen and origen.rstrip("/") in permitidos):
+        return True
+    if origen and urlsplit(origen).netloc.lower() != (host or "").lower():
+        return False
+    nombre = (urlsplit(f"//{host or ''}").hostname or "").lower()
+    if "." not in nombre or nombre.endswith((".local", ".localhost")):
+        return True                          # localhost, el nombre del equipo, ::1
+    if any((urlsplit(o).hostname or "") == nombre for o in permitidos):
+        return True
+    try:
+        ip_address(nombre)
+    except ValueError:
+        return False
+    return True
 
 
 # ───────────────────────────────────────────────────────── modo servidor ─────

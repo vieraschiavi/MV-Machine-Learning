@@ -455,6 +455,12 @@ jobs:
       # que devuelve la API es `untagged-<hash>` y da 404 en el navegador—, así
       # que había que entrar a Releases y buscarlo a ojo. Publicado, el link es
       # siempre `/releases/tag/owner-<número>`.
+      #
+      # Eso vale mientras el repositorio SEA privado, y dejó de serlo: seis
+      # compilaciones owner quedaron para que las bajara cualquiera. Por eso lo
+      # decide la visibilidad y no un comentario: en un repositorio público el
+      # release nace borrador y el activador no se sube como artefacto.
+      #
       # Las huellas van en el cuerpo del release, no en un archivo aparte:
       # sirven para descartar en diez segundos la causa más común de que un
       # archivo de cientos de MB falle al instalar —que la descarga se haya
@@ -542,7 +548,7 @@ jobs:
         with:
           tag_name: owner-${{ github.run_number }}
           name: "Owner build ${{ github.run_number }} (privado)"
-          draft: false
+          draft: ${{ !github.event.repository.private }}
           files: |
             entrega/MV-AutoML-Studio-Owner-Setup.exe
             entrega/MV-AutoML-Studio-Owner-Portable.zip
@@ -563,6 +569,7 @@ jobs:
       # figure en rojo por no poder guardar una copia de más es peor que no
       # tener la copia.
       - name: Dejar el activador a mano en Actions
+        if: ${{ github.event.repository.private }}
         uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
