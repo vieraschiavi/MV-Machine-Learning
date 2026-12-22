@@ -16,6 +16,9 @@
  *   CORREO_DESDE     remitente verificado
  */
 import { avisar } from './_avisar.js';
+import { contar, origenDe } from './_limite.js';
+
+const PEDIDOS_MAX = 5;             // por origen, cada diez minutos
 
 // Deliberadamente laxo: la validación de correos por expresión regular rechaza
 // direcciones válidas si se pone exigente, y acá el costo de un falso negativo
@@ -51,6 +54,10 @@ export default async function handler(req, res) {
 
   const { error, datos } = validar(req.body);
   if (error) return res.status(400).json({ error });
+  // Cada pedido es un correo al dueño y consume la cuota del proveedor.
+  if (contar(`demo:${origenDe(req)}`) > PEDIDOS_MAX) {
+    return res.status(429).json({ error: 'Ya recibimos tus pedidos. Probá de nuevo en unos minutos.' });
+  }
 
   const lineas = [
     `Nombre:   ${datos.nombre}`,

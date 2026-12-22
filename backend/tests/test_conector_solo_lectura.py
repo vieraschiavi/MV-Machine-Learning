@@ -95,3 +95,38 @@ def test_una_lectura_real_sigue_trayendo_los_datos(base_del_cliente):
     r = C.preview(perfil, "SELECT * FROM facturas", limit=10)
     assert r["n"] == 2
     assert {f["cliente"] for f in r["rows"]} == {"Lácteos SA"}
+
+
+# ── lo que se escondía detrás de un texto ─────────────────────────────────────
+# El control sacaba los comentarios ANTES que los textos: el «--» del literal
+# borraba el resto de la consulta y el DROP no se miraba nunca. SQL Server
+# encadena sentencias sin «;», así que ese batch se ejecutaba entero.
+ESCONDIDAS = [
+    ("SELECT '--' DROP TABLE facturas", "sqlserver"),
+    ("SELECT '/*' DELETE FROM facturas --*/'", "sqlserver"),
+    ("SELECT 1 AS ['] DROP TABLE facturas SELECT 1 AS [']", "fabric"),
+    ("SELECT 1 SHUTDOWN", "sqlserver"),
+    ("SELECT '--'; COMMIT; DROP TABLE facturas", "postgresql"),
+    ("SELECT $$'$$, pg_read_file('/etc/passwd'), $$'$$", "postgresql"),
+    (r"SELECT E'\'', pg_read_file('/x') --'", "postgresql"),
+    ("SELECT query_to_xml('delete from facturas', true, true, '')", "postgresql"),
+    (r"SELECT '\'', load_file('/etc/passwd'), '1'", "mysql"),
+    ("SELECT 1 /*! INTO OUTFILE '/tmp/x' */", "mysql"),
+    ("SELECT '--' DROP TABLE facturas", "custom"),
+]
+
+
+@pytest.mark.parametrize(("sql", "motor"), ESCONDIDAS)
+def test_lo_que_se_esconde_detras_de_un_texto_tampoco_pasa(sql, motor):
+    with pytest.raises(C.ConnectionError_):
+        C.guard(sql, motor)
+
+
+@pytest.mark.parametrize(("sql", "motor"), [
+    ("SELECT nota FROM t WHERE nota LIKE '%delete%'", "sqlserver"),
+    ("SELECT a -- hola; drop\nFROM t", "postgresql"),
+    ("SELECT [set], [kill rate] FROM t", "sqlserver"),
+    ("SELECT 'C:\\' AS ruta, b FROM t", "sqlserver"),
+])
+def test_un_texto_o_un_nombre_citado_no_es_una_sentencia(sql, motor):
+    C.guard(sql, motor)

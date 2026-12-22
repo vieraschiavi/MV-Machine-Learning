@@ -239,3 +239,24 @@ def test_una_licencia_vencida_no_se_lleva_ninguno():
     r = _pedir_descarga(token, pub)
     assert r["codigo"] == 403, r
     assert not r.get("destino")
+
+
+def test_el_formulario_de_demo_no_deja_inundar_el_correo():
+    """Cada pedido es un correo al dueño: a partir del sexto del mismo origen, 429."""
+    estados = _node(f"""
+const mod = await import({json.dumps((API / 'solicitar-demo.js').as_uri())});
+delete process.env.RESEND_API_KEY;
+console.log = () => {{}};
+const pedir = async (ip) => {{
+  let estado = 0;
+  const res = {{ status(c) {{ estado = c; return this; }}, json() {{ return this; }}, setHeader() {{}} }};
+  await mod.default({{ method: 'POST', headers: {{ 'x-forwarded-for': ip }}, body: {{
+    nombre: 'Ana Pérez', empresa: 'Acme', pais: 'Uruguay', correo: 'ana@acme.com' }} }}, res);
+  return estado;
+}};
+const r = [];
+for (let i = 0; i < 6; i++) r.push(await pedir('1.1.1.1'));
+r.push(await pedir('2.2.2.2'));
+process.stdout.write(JSON.stringify(r));
+""")
+    assert estados == [200] * 5 + [429, 200]

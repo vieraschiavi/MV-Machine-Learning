@@ -6,13 +6,23 @@ from . import ModelSpec, register
 ALL_TASKS = ("binary", "multiclass", "regression")
 
 
+def _logistica(**kw):
+    """scikit-learn 1.10 sacó `penalty` (la mezcla la dice `l1_ratio`) y `n_jobs`;
+    en las versiones anteriores siguen haciendo falta."""
+    from inspect import signature
+
+    from sklearn.linear_model import LogisticRegression
+    admite = signature(LogisticRegression).parameters
+    return LogisticRegression(**{k: v for k, v in kw.items() if k in admite})
+
+
 def _ridge_logreg(task, p, rs):
-    from sklearn.linear_model import LogisticRegression, Ridge
+    from sklearn.linear_model import Ridge
     if task == "regression":
         return Ridge(alpha=p.get("alpha", 1.0), random_state=rs)
-    return LogisticRegression(C=1.0 / max(p.get("alpha", 1.0), 1e-6), max_iter=3000,
-                              class_weight="balanced" if task == "binary" else None,
-                              n_jobs=-1)
+    return _logistica(C=1.0 / max(p.get("alpha", 1.0), 1e-6), max_iter=3000,
+                      class_weight="balanced" if task == "binary" else None,
+                      n_jobs=-1)
 
 
 register(ModelSpec(
@@ -26,15 +36,15 @@ register(ModelSpec(
 
 
 def _elastic(task, p, rs):
-    from sklearn.linear_model import ElasticNet, LogisticRegression
+    from sklearn.linear_model import ElasticNet
     if task == "regression":
         return ElasticNet(alpha=p.get("alpha", 0.1), l1_ratio=p.get("l1_ratio", 0.5),
                           max_iter=5000, random_state=rs)
-    return LogisticRegression(penalty="elasticnet", solver="saga",
-                              C=1.0 / max(p.get("alpha", 0.1), 1e-6),
-                              l1_ratio=p.get("l1_ratio", 0.5), max_iter=3000,
-                              class_weight="balanced" if task == "binary" else None,
-                              n_jobs=-1)
+    return _logistica(penalty="elasticnet", solver="saga",
+                      C=1.0 / max(p.get("alpha", 0.1), 1e-6),
+                      l1_ratio=p.get("l1_ratio", 0.5), max_iter=3000,
+                      class_weight="balanced" if task == "binary" else None,
+                      n_jobs=-1)
 
 
 register(ModelSpec(

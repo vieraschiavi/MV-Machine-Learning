@@ -12,6 +12,8 @@
  */
 import crypto from 'node:crypto';
 
+import { contar, olvidar, origenDe, van } from './_limite.js';
+
 /** Días que dura cada plan. El sobrante es el margen de gracia del período. */
 export const DIAS = {
   'profesional-mes': 31,
@@ -68,6 +70,21 @@ export function claveValida(recibida, esperada) {
   const b = Buffer.from(String(esperada));
   if (a.length !== b.length) return false;
   return crypto.timingSafeEqual(a, b);
+}
+
+const FALLOS_MAX = 10;
+
+/**
+ * La clave del panel, con freno: a los diez fallos seguidos de un mismo origen
+ * deja de compararla por unos minutos. Con ella se emiten licencias gratis, y
+ * sin freno se podían probar claves sin parar.
+ */
+export function claveDelPanel(req, recibida, esperada) {
+  const quien = `panel:${origenDe(req)}`;
+  if (van(quien) >= FALLOS_MAX) return false;
+  if (claveValida(recibida, esperada)) { olvidar(quien); return true; }
+  if (recibida) contar(quien);
+  return false;
 }
 
 /**

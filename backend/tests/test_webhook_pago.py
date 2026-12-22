@@ -184,3 +184,31 @@ def test_pagar_de_menos_no_compra_el_plan_caro(monkeypatch):
     assert not salida.get("licencia"), "emitió licencia por un pago de menos"
     assert any("se pagaron 39" in e and "1290" in e for e in salida["errores"]), \
         salida["errores"]
+
+
+def test_reenviar_el_aviso_no_renueva_la_licencia(monkeypatch):
+    """El comprador conoce el id de su pago y el aviso lo puede mandar cualquiera.
+    Contando los días desde el aviso, un solo pago mensual servía para siempre."""
+    from datetime import UTC, datetime, timedelta
+
+    priv, pub = L.generate_keypair()
+    monkeypatch.setattr(L, "PUBLIC_KEY_B64", pub)
+
+    def hace(dias):
+        return (datetime.now(UTC) - timedelta(days=dias)).isoformat()
+
+    viejo = llamar_al_webhook({**pago_aprobado("profesional-mes"), "date_approved": hace(40)}, priv)
+    assert not any("licencia\":" in r for r in viejo["registrado"]), "renovó un período ya terminado"
+
+    medio = llamar_al_webhook({**pago_aprobado("profesional-mes"), "date_approved": hace(20)}, priv)
+    lic = L.verify(json.loads(medio["registrado"][0])["licencia"])
+    assert lic.days_left <= 11, "contó el mes desde el aviso y no desde el pago"
+
+
+def test_el_id_del_aviso_no_puede_ser_una_ruta():
+    """Va adentro de una URL que se pide con el token del servidor."""
+    priv, _pub = L.generate_keypair()
+    salida = llamar_al_webhook(pago_aprobado("profesional-mes"), priv,
+                               {"data": {"id": "../../users/me"}})
+    assert salida["consultas"] == 0
+    assert not salida["registrado"]

@@ -585,6 +585,7 @@ def execute(ds_id: str, plan: dict[str, Any], name: str | None = None) -> dict[s
     con = S.connect()
     try:
         full = sql.replace("{t}", S.glob_expr(ds_id))
+        S.exigir_una_lectura(con, full)          # el plan llega del navegador, SQL incluido
         con.execute(f"CREATE OR REPLACE VIEW etl_out AS {full}")
         n_out = int(con.execute("SELECT count(*) FROM etl_out").fetchone()[0])
 

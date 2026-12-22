@@ -69,6 +69,20 @@ async function enviarPorCorreo(destino, licencia, plan, sitio) {
   return r.ok;
 }
 
+/**
+ * Los días del plan contados desde que se PAGÓ, no desde que llega el aviso.
+ *
+ * El aviso lo puede mandar cualquiera, y el comprador conoce el id de su pago:
+ * contando desde hoy, reenviarlo cada mes renovaba la licencia para siempre con
+ * un solo pago. `null` si el plan no existe, 0 si el período ya terminó.
+ */
+export function diasQueQuedan(diasDelPlan, aprobado, ahora = Date.now()) {
+  if (!diasDelPlan) return null;
+  const desde = Date.parse(aprobado || '');
+  if (!Number.isFinite(desde)) return diasDelPlan;
+  return Math.max(0, diasDelPlan - Math.max(0, ahora - desde) / 86400000);
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
 
@@ -80,7 +94,8 @@ export default async function handler(req, res) {
   }
 
   const id = req.body?.data?.id || req.query['data.id'];
-  if (!id) return res.status(200).end();
+  // Va adentro de una URL que se pide con el token del servidor: sólo números.
+  if (!/^\d{1,20}$/.test(String(id || ''))) return res.status(200).end();
 
   try {
     // El estado se consulta, no se cree: el aviso sólo dice qué mirar.
@@ -94,8 +109,12 @@ export default async function handler(req, res) {
     }
 
     const plan = String(pago.external_reference || '').split(':')[0];
-    const dias = DIAS[plan];
+    const dias = diasQueQuedan(DIAS[plan], pago.date_approved);
     const nivel = NIVEL[plan];
+    if (dias === 0) {
+      console.log(`pago ${id}: el período que pagó ya terminó. No se emite licencia.`);
+      return res.status(200).end();
+    }
     if (!dias) {
       console.error(`pago ${id} aprobado pero con plan desconocido: ${plan}`);
       return res.status(200).end();

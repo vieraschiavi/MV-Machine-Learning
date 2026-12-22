@@ -24,7 +24,7 @@
  * justo cuando hace falta: si no, para saber qué configurar habría que tener
  * configurado el panel.
  */
-import { claveValida } from './_firmar.js';
+import { claveDelPanel } from './_firmar.js';
 
 const VARIABLES = [
   {
@@ -147,7 +147,7 @@ export default async function handler(req, res) {
   const clave = process.env.PANEL_CLAVE;
   // Sin PANEL_CLAVE cargada no hay con qué autenticarse, y es justo el momento
   // en que este diagnóstico sirve. Una vez cargada, el detalle pide la clave.
-  const detallado = !clave || claveValida(req.headers['x-mv-panel'], clave);
+  const detallado = !clave || claveDelPanel(req, req.headers['x-mv-panel'], clave);
 
   const estado = VARIABLES.map((v) => ({ ...v, cargada: puesta(v.nombre) }));
   const faltan = estado.filter((v) => !v.cargada);
