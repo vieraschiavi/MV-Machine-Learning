@@ -1,6 +1,8 @@
 # ── datos del workspace (nunca se versionan) ─────────────────────────────────
 data/
 !data/.gitkeep
+# Los datos que traen los skills (paletas, guías de diseño) sí se versionan: sin ellos sus scripts fallan.
+!.claude/skills/**/data/
 
 # ── Python ───────────────────────────────────────────────────────────────────
 __pycache__/
