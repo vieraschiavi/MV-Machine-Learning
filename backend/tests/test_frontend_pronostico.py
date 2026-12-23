@@ -7,15 +7,24 @@ como HTML y que el token no quede guardado en ningún lado.
 """
 from __future__ import annotations
 
+import ast
+import datetime as dt
 import json
 import re
 import shutil
 import subprocess
 from pathlib import Path
 
+import numpy as np
+import pandas as pd
 import pytest
+from app.core import ask, automl, dashboards, explain, metrics, zoo
 from app.core import modelo_semantico as MS
+from app.core.pronostico import arboles as A
 from app.core.pronostico import contrato as C
+from app.core.pronostico import informe
+from app.core.pronostico import metodos as T
+from app.core.pronostico.motor import pronosticar
 
 FRONT = Path(__file__).resolve().parents[2] / "frontend" / "assets"
 VISTA = FRONT / "js" / "views" / "pronostico"
@@ -127,7 +136,7 @@ MODELO = {"name": "Ventas", "model": {
         {"name": "r2", "fromTable": "Ventas", "fromColumn": "ClienteId", "toTable": "Cliente", "toColumn": "ClienteId"}]}}
 
 
-def _en_node(cuerpo: str, archivo: str = "catalogo.js", **datos):
+def _en_node(cuerpo: str, archivo: str | Path = "catalogo.js", **datos):
     """Corre un módulo de la pantalla de verdad. Sólo los que son puros: no hace falta un navegador."""
     node = shutil.which("node")
     if not node:
@@ -220,3 +229,162 @@ def test_el_resumen_por_mes_sigue_a_la_columna_elegida():
           agregacionAl('Venta', 'Costo', 'avg', n), agregacionAl('Venta', 'Margen %', 'max', n)];""", "cuentas.js")
 
     assert r == ["avg", "sum", "avg", "max"], "sólo cambia lo que quedaría mal; lo elegido a mano se respeta"
+
+
+# ── lo que escribe el motor, en el idioma de la pantalla ─────────────────────
+MOTOR = Path(C.__file__).parent
+TRADUCTOR = FRONT / "js" / "idioma_motor.js"
+CASTELLANO = {"en": r"\b(el|los|las|que|con|del|meses|años?|una|para|por|más|erró|mes)\b",
+              "pt": r"\b(el|los|las|del|años?|una|erró|más|hay|según|y)\b"}
+
+
+def _traducidos(textos: list[str], lang: str) -> list[str]:
+    return _en_node("return D.textos.map((x) => traducir(x, D.lang));", TRADUCTOR, textos=textos, lang=lang)
+
+
+def _frases(archivo: Path, *funciones: str) -> list[str]:
+    """Los pedazos de texto fijo que un archivo (o sólo esas funciones) puede escribir en un resultado o en el avance.
+    Quedan afuera los errores de la API (`raise ValueError`), el SQL, la documentación y la descripción de cada método."""
+    describe = {m.que_hace for m in T.CATALOGO}
+    sql = re.compile(r"\b(CAST|SELECT|FROM|DISTINCT|NULL|AS|ORDER|HAVING|GROUP|seg|min\()|[_|\\]")
+    arbol = ast.parse(archivo.read_text(encoding="utf-8"))
+    raices = [n for n in ast.walk(arbol) if isinstance(n, ast.FunctionDef) and n.name in funciones] if funciones else [arbol]
+    assert len(raices) == (len(funciones) or 1), f"{archivo.name}: cambió de nombre alguna de {funciones}"
+    nodos = [n for r in raices for n in ast.walk(r)]
+    aparte = {id(h) for n in nodos if isinstance(n, ast.Raise) and "NoAplicable" not in ast.dump(n) for h in ast.walk(n)}
+    aparte |= {id(n.value) for n in nodos if isinstance(n, ast.Expr)}
+    frases = [parte.strip() for n in nodos if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in aparte
+              and n.value not in describe and not sql.search(n.value) for parte in re.split(r"\d+", n.value)]
+    return [f for f in frases if " " in f and re.search(r"[a-záéíóúñ]{3}", f)]
+
+
+def _frases_del_motor() -> list[str]:
+    return [f for a in ("informe", "validacion", "datos", "explicar", "arboles", "metodos", "motor") for f in _frases(MOTOR / f"{a}.py")]
+
+
+def _frases_del_recorrido() -> list[str]:
+    """Lo que escriben calidad, preparación, entrenamiento y resultados."""
+    core = MOTOR.parent
+    return [*_frases(core / "profiling.py", "quality_report"), *_frases(core / "etl.py", "propose", "audit_leakage"),
+            *_frases(core / "explain.py", "explain_model", "_shap", "_narrative"),
+            *_frases(core / "automl.py", "optimize_family", "_task_label", "_feature_selection", "_verdict"),
+            *_frases(core / "ingenieria.py", "claves", "_pk_compuesta", "_verificaciones")]
+
+
+@pytest.mark.parametrize("frases", [_frases_del_motor, _frases_del_recorrido])
+def test_toda_frase_que_escribe_el_servidor_tiene_su_fila(frases):
+    """Un aviso nuevo sin traducir aparecería en castellano en medio de la pantalla en inglés."""
+    filas = "\n".join(_en_node("return FILAS.map((f) => f[0]);", TRADUCTOR))
+    assert len(frases()) > 50
+
+    assert [f for f in frases() if f not in filas] == []
+
+
+@pytest.mark.parametrize("columna", [1, 2])
+def test_cada_fila_conserva_sus_huecos(columna):
+    filas = _en_node("return FILAS;", TRADUCTOR)
+
+    assert [f[0] for f in filas if sorted(re.findall(r"\{\d\}", f[0])) != sorted(re.findall(r"\{\d\}", f[columna]))] == []
+    assert len({f[0] for f in filas}) == len(filas), "una frase repetida: la segunda no se usa nunca"
+
+
+@pytest.mark.parametrize("lang", ["en", "pt"])
+def test_los_nombres_de_metodos_variables_y_ajustes_tienen_traduccion(lang):
+    cortos = [m.nombre for m in T.CATALOGO if m.nombre not in ("Theta", "SARIMA")] + [x for v in A.VARIABLES.values() for x in v]
+    cortos += [informe._parametro(k) for k in A.ESPACIO] + [informe._parametro(k) for m in T.CATALOGO for k in m.grilla]
+    iguales = {"en": set(), "pt": {"motor", "ritmo que conserva", "escala", "Últimos 3 meses", "Últimos 6 meses"}}[lang]
+
+    assert {f for f, x in zip(cortos, _traducidos(cortos, lang), strict=True) if f == x} - iguales == set()
+
+
+@pytest.mark.parametrize("lang", ["en", "pt"])
+def test_un_resultado_de_verdad_no_deja_castellano(lang, resultados):
+    """De punta a punta: el motor corre y ningún texto suyo queda en castellano. Los datos de la persona no se tocan."""
+    for r in resultados:
+        otro = _en_node("return enIdioma(D.r, D.lang);", TRADUCTOR, r=r, lang=lang)
+        textos = [otro["modelo"]["porque"], otro["modelo"]["elegido"], otro["calidad"]["texto"],
+                  *(a["texto"] for a in otro["avisos"]), *(m["motivo"] for m in otro["ranking"]), *(m["modelo"] for m in otro["ranking"]),
+                  *(m["motivo"] for m in otro["variables_excluidas"])]
+
+        assert [x for x in textos if re.search(CASTELLANO[lang], x)] == []
+        assert otro["meta"] == r["meta"] and otro["historico"] == r["historico"] and otro["futuro"] == r["futuro"]
+        assert [s["segmento"] for s in otro["segmentos"]] == [s["segmento"] for s in r["segmentos"]]
+
+
+def test_los_numeros_salen_con_la_escritura_del_idioma_y_en_castellano_no_cambia_nada():
+    frase = "Sirve para presupuestar. El programa erró 4,2 % en los últimos 12 meses, 54 % menos que repetir el año anterior."
+
+    assert _traducidos([frase, "4,2 %"], "en") == [
+        "Good enough to budget with. The program was off by 4.2% over the last 12 months, 54% less than repeating last year.", "4.2%"]
+    assert _traducidos(["4,2 %"], "pt") == ["4,2%"]
+    assert _traducidos([frase], "es") == [frase]
+
+
+@pytest.mark.parametrize("lang", ["en", "pt"])
+def test_las_notas_del_tablero_y_las_respuestas_locales_tienen_traduccion(lang):
+    una = pd.DataFrame({"valor": [60550175.52]})
+    varias = pd.DataFrame({"grupo": ["0-30", "61-90"], "valor": [9.0, 7.0]})
+    textos = [*dashboards._notes("ObsDate", [], [], {"probabilities": ["score"]}),
+              *(ask._narrate_local(agg, "Cobrado", None, una) for agg in ("sum", "avg", "max", "min", "otra")),
+              ask._narrate_local("sum", "Cobrado", "Tramo", varias), ask._narrate_local("sum", "Cobrado", None, una.iloc[:0]),
+              ask._narrate_local("sum", "Cobrado", None, pd.DataFrame({"registros": [648]})),
+              ask._narrate_local("sum", "Cobrado", None, pd.DataFrame({"x": [1, 2]})), ask._con_aviso({}, True)["note"]]
+
+    assert [x for x, y in zip(textos, _traducidos(textos, lang), strict=True) if x == y] == []
+
+
+@pytest.mark.parametrize("lang", ["en", "pt"])
+def test_el_resultado_de_un_modelo_se_lee_en_el_idioma_de_la_pantalla(lang):
+    tabla = [{"type": "ensemble", "holdout": {"auc": .8751}}, {"type": "individual", "holdout": {"auc": .8816}}]
+    lecturas = [automl._verdict("binary", "auc", {"holdout": {"auc": auc, "ece": ece}}, gap, tabla)
+                for auc, ece, gap in ((.995, .01, .2), (.8751, .0364, .0199), (.75, .2, .01), (.6, .2, .01))]
+    lecturas += [automl._verdict("regression", "wmape", {"holdout": {"r2": r2, "wmape": .1, "bias": .2}}, .01, []) for r2 in (-1.0, .8)]
+    ranking = [{"column": "ReachedCustomer", "permutation_drop_pct": 17.77, "shap_direction": "sube con «yes» y baja con «no»"},
+               {"column": "DaysPastDue", "permutation_drop_pct": 13.61, "shap_direction": "baja el resultado"},
+               {"column": "PromisesKept", "permutation_drop_pct": 7.4, "shap_direction": None}, {"column": "Channel", "permutation_drop_pct": 0}]
+    textos = [n["text"] for x in lecturas for n in x["notes"]] + explain._narrative(ranking, "binary", "auc")
+    textos += [c[2] for c in metrics.CATALOG.values()]
+
+    otros = _traducidos(textos, lang)
+
+    assert [x for x, y in zip(textos, otros, strict=True) if x == y] == []
+    assert [x for x in otros if re.search(CASTELLANO[lang], x)] == []
+
+
+def test_las_familias_de_modelos_con_nombre_en_castellano_tienen_traduccion():
+    nombres = [f["label"] for f in zoo.catalog()]
+    propios = {"LightGBM", "XGBoost", "CatBoost", "Hist. Gradient Boosting", "Random Forest", "Extra Trees", "AdaBoost", "Elastic Net"}
+
+    assert {n for n, x in zip(nombres, _traducidos(nombres, "en"), strict=True) if n == x} == propios
+
+
+def test_una_variable_se_explica_entera_y_con_el_nombre_de_su_columna():
+    frase = "«ReachedCustomer»: al romperla, auc empeora 17.8%; sube con «yes» y baja con «no»."
+
+    assert _traducidos([frase], "en") == ["“ReachedCustomer”: when shuffled, auc gets 17.8% worse; goes up with “yes” and down with “no”."]
+
+
+def test_la_respuesta_cambia_la_escritura_del_numero():
+    texto = ask._narrate_local("sum", "TotalCollected", None, pd.DataFrame({"valor": [60550175.52]}))
+
+    assert _traducidos([texto], "en") == ["The total of TotalCollected is 60,550,175.52."]
+    assert _traducidos([texto], "pt") == ["O total de TotalCollected é 60.550.175,52."]
+
+
+@pytest.mark.parametrize("texto", ["", "Publicidad", "Zona Norte", "Frase que el motor no escribe.", "Contratos a 12 meses", "Costo por unidad", "Frutas y otros"])
+def test_lo_que_no_es_del_motor_vuelve_igual(texto):
+    assert _traducidos([texto], "en") == [texto]
+
+
+@pytest.fixture(scope="module")
+def resultados() -> list[dict]:
+    """Una serie larga con segmentos y variables, y una corta que no alcanza para medir."""
+    meses = pd.date_range("2020-01-01", periods=72, freq="MS")
+    azar = np.random.default_rng(7)
+    filas = [{"Fecha": m, "Zona": z, "Ventas": k * (100 + i) * (1 + 0.2 * np.sin(m.month)) * azar.normal(1, 0.03),
+              "Precio": 10 + i / 10 + azar.normal(0, 0.2), "Fijo": 5.0}
+             for i, m in enumerate(meses) for z, k in (("Norte", 1.0), ("Sur", 0.6))]
+    df, hoy = pd.DataFrame(filas), dt.date(2026, 1, 15)
+    largo = pronosticar(df, "Fecha", "Ventas", dimension="Zona", explicativas=["Precio", "Fijo"], horizonte=60, profundidad="rapida", hoy=hoy)
+    corto = pronosticar(df[df["Fecha"] >= "2024-11-01"], "Fecha", "Ventas", horizonte=12, profundidad="rapida", hoy=hoy)
+    return [json.loads(json.dumps(r, default=float)) for r in (largo, corto)]

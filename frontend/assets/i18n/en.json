@@ -73,7 +73,8 @@
     "status": "status",
     "detail": "detail",
     "total": "total",
-    "average": "average"
+    "average": "average",
+    "metric": "Metric"
   },
   "topbar": {
     "language": "Language",
@@ -211,7 +212,9 @@
     "duplicate_rows": "Duplicate row groups",
     "no_correlations": "At least two numeric columns are needed.",
     "strongest_pairs": "Strongest relationships",
-    "run_query": "Run query"
+    "run_query": "Run query",
+    "flag_constant": "constant",
+    "flag_identifier": "identifier"
   },
   "etl": {
     "title": "ETL",
@@ -311,7 +314,9 @@
     "contract_ddl": "Create DDL",
     "contract_checks": "Checks",
     "contract_checks_note": "Each returns zero when everything is fine, so they can be chained in a scheduled job without reading them one by one.",
-    "contract_dbt": "dbt model"
+    "contract_dbt": "dbt model",
+    "confidence_alta": "high",
+    "confidence_media": "medium"
   },
   "model": {
     "title": "Modelling",
@@ -351,7 +356,13 @@
     "families": "Model families",
     "families_auto": "Automatic selection by priority",
     "families_hint": "With nothing selected, the best available families for the dataset size compete. The catalog is extensible: each family is one file under backend/app/core/zoo.",
-    "ai_fallback": "The AI provider didn't respond. The column was identified anyway, by matching the dataset's column names."
+    "ai_fallback": "The AI provider didn't respond. The column was identified anyway, by matching the dataset's column names.",
+    "classes": "Classes",
+    "minority_class": "Minority class",
+    "imbalance_note": "Strong imbalance: plain accuracy is no longer informative. PR-AUC and recall take priority.",
+    "skewness": "Skewness",
+    "strength": "Strength",
+    "skew_note": "Skewed target: it is modelled in logs and the scale bias is corrected with Duan's smearing factor, so the predicted total matches the actual one."
   },
   "results": {
     "title": "Results",
@@ -413,7 +424,12 @@
     "drift_level_falta": "Missing",
     "drift_level_no_aplica": "N/A",
     "drift_level_insuficiente": "Too few rows",
-    "drift_variable": "Variable"
+    "drift_variable": "Variable",
+    "target_transform": "Target transform",
+    "log_transform": "log",
+    "settings_tried": "Settings tried",
+    "class": "Class",
+    "precision": "Precision"
   },
   "ai": {
     "title": "AI engine",
@@ -460,7 +476,11 @@
     "separator": "Separator",
     "decimal": "Decimal",
     "encoding": "Encoding",
-    "no_files": "You have not generated any file yet."
+    "no_files": "You have not generated any file yet.",
+    "semicolon": "semicolon",
+    "comma": "comma",
+    "point": "point",
+    "tab": "tab"
   },
   "job": {
     "pending": "Queued",
@@ -518,6 +538,10 @@
     "export_xlsx": "Export Excel",
     "filters": "Filters",
     "from": "From",
+    "g_barras": "{y} by {x}",
+    "g_conteo": "Records by {x}",
+    "g_distribucion": "Distribution of {y}",
+    "g_serie": "{y} by month",
     "generate": "Build dashboard",
     "kpis": "Indicators",
     "lead": "KPIs, filters and charts inferred automatically from the dataset. Everything you see can be exported with the active filters applied.",

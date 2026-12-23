@@ -1,7 +1,8 @@
 /** Modelado: definir el objetivo en lenguaje natural, configurar y entrenar. */
 import * as api from '../api.js';
 import * as charts from '../charts.js';
-import { t, num, pct, dec } from '../i18n.js';
+import { lang, t, num, pct, dec } from '../i18n.js';
+import { avanceEn, traducir } from '../idioma_motor.js';
 import * as store from '../store.js';
 import * as audio from '../audio.js';
 import { el, clear, table, badge, note, emptyState, fail, toast, jobPanel, icon } from '../ui.js';
@@ -68,8 +69,8 @@ function objectiveCard(onTarget) {
             badge(`${t('model.target_column')}: ${r.target}`, 'accent'),
             r.task ? badge(t(`model.task_${r.task}`)) : null,
             r.confidence != null ? badge(`${t('model.confidence')} ${pct(r.confidence, 0)}`) : null,
-            badge(r.source || 'IA')),
-          el('div', { class: 'small', text: r.reason || '' })));
+            badge(traducir(r.source, lang()) || 'IA')),
+          el('div', { class: 'small', text: traducir(r.reason, lang()) || '' })));
         if (r.exclude?.length) {
           cfg.exclude = r.exclude.filter((c) => cols.includes(c));
           if (cfg.exclude.length) {
@@ -79,7 +80,7 @@ function objectiveCard(onTarget) {
         audio.beep('success');
         onTarget();
       } else {
-        result.appendChild(note(r.reason || r.warning || t('errors.no_target'), 'warn'));
+        result.appendChild(note(traducir(r.reason, lang()) || r.warning || t('errors.no_target'), 'warn'));
         if (r.alternatives?.length) {
           result.appendChild(el('div', { class: 'row row-tight mt-1' },
             ...r.alternatives.map((c) => el('button', {
@@ -131,11 +132,11 @@ async function targetAnalysis(datasetId, target) {
         el('div', {},
           el('dl', { class: 'kv' },
             el('dt', { text: t('model.detected_task') }), el('dd', { text: t(`model.task_${r.task}`) }),
-            el('dt', { text: 'Clases' }), el('dd', { text: num(d.n_classes) }),
+            el('dt', { text: t('model.classes') }), el('dd', { text: num(d.n_classes) }),
             el('dt', { text: t('model.imbalance') }), el('dd', { text: `${dec(d.imbalance_ratio, 2)} : 1` }),
-            el('dt', { text: 'Clase minoritaria' }), el('dd', { text: pct(d.minority_pct, 2, true) })),
+            el('dt', { text: t('model.minority_class') }), el('dd', { text: pct(d.minority_pct, 2, true) })),
           d.imbalance_ratio > 20
-            ? note('Desbalance fuerte: la exactitud simple deja de ser informativa. Se prioriza PR-AUC y recall.', 'warn')
+            ? note(t('model.imbalance_note'), 'warn')
             : null)));
     } else {
       box.appendChild(el('dl', { class: 'kv' },
@@ -144,9 +145,9 @@ async function targetAnalysis(datasetId, target) {
         el('dt', { text: t('explore.std') }), el('dd', { text: dec(d.std, 2) }),
         el('dt', { text: `${t('explore.min')} / ${t('explore.max')}` }),
         el('dd', { text: `${dec(d.min, 2)} / ${dec(d.max, 2)}` }),
-        el('dt', { text: 'Asimetría' }), el('dd', { text: dec(d.skew, 3) })));
+        el('dt', { text: t('model.skewness') }), el('dd', { text: dec(d.skew, 3) })));
       if (Math.abs(d.skew || 0) > 1.5) {
-        box.appendChild(note('Objetivo sesgado: se modela en logaritmo y se corrige el sesgo de escala con el factor de smearing de Duan, para que el total predicho cierre contra el real.', 'accent'));
+        box.appendChild(note(t('model.skew_note'), 'accent'));
       }
     }
     box.appendChild(el('h3', { class: 'mt-3 mb-1', text: t('model.associations') }));
@@ -155,9 +156,9 @@ async function targetAnalysis(datasetId, target) {
       { width: 620, fmt: (v) => dec(v, 3) }));
     box.appendChild(table([
       { key: 'column', label: t('common.column'), mono: true },
-      { key: 'metric', label: 'Métrica' },
+      { key: 'metric', label: t('common.metric') },
       { key: 'value', label: t('common.value'), align: 'right', format: (v) => dec(v, 4) },
-      { key: 'strength', label: 'Fuerza', align: 'right', format: (v) => dec(v, 4) },
+      { key: 'strength', label: t('model.strength'), align: 'right', format: (v) => dec(v, 4) },
     ], r.associations, { maxHeight: '300px', compact: true }));
   } catch (err) { clear(box).appendChild(note(err.message, 'bad')); }
   return box;
@@ -183,7 +184,7 @@ function familiesBlock() {
       };
       grid.appendChild(el('label', { class: 'switch', title: f.description },
         inp, el('span', { class: 'switch-track' }),
-        el('span', { text: f.label })));
+        el('span', { text: traducir(f.label, lang()) })));
     });
     const hint = el('div', { class: 'hint',
       text: cfg.models ? `${cfg.models.length}` : t('model.families_auto') });
@@ -321,7 +322,7 @@ export default {
         try {
           const r = await api.runJob('/api/automl/train', {
             dataset_id: st.datasetId, target: st.target, ...cfg,
-          }, (j) => job.update(j));
+          }, (j) => job.update(avanceEn(j, lang())));
           store.set({ modelId: r.model_id, report: r.report });
           await store.refreshModels();
           audio.beep('done');

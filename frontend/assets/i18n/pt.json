@@ -73,7 +73,8 @@
     "status": "status",
     "detail": "detalhe",
     "total": "total",
-    "average": "média"
+    "average": "média",
+    "metric": "Métrica"
   },
   "topbar": {
     "language": "Idioma",
@@ -211,7 +212,9 @@
     "duplicate_rows": "Grupos de linhas duplicadas",
     "no_correlations": "São necessárias ao menos duas colunas numéricas.",
     "strongest_pairs": "Relações mais fortes",
-    "run_query": "Executar consulta"
+    "run_query": "Executar consulta",
+    "flag_constant": "constante",
+    "flag_identifier": "identificador"
   },
   "etl": {
     "title": "ETL",
@@ -311,7 +314,9 @@
     "contract_ddl": "DDL de criação",
     "contract_checks": "Verificações",
     "contract_checks_note": "Cada uma devolve zero quando está tudo bem: dá para encadeá-las num job agendado sem ler uma por uma.",
-    "contract_dbt": "Modelo dbt"
+    "contract_dbt": "Modelo dbt",
+    "confidence_alta": "alta",
+    "confidence_media": "média"
   },
   "model": {
     "title": "Modelagem",
@@ -351,7 +356,13 @@
     "families": "Famílias de modelos",
     "families_auto": "Seleção automática por prioridade",
     "families_hint": "Sem seleção, competem as melhores famílias disponíveis para o tamanho do dataset. O catálogo é extensível: cada família é um arquivo em backend/app/core/zoo.",
-    "ai_fallback": "O provedor de IA não respondeu. A coluna foi identificada mesmo assim, por correspondência com os nomes do dataset."
+    "ai_fallback": "O provedor de IA não respondeu. A coluna foi identificada mesmo assim, por correspondência com os nomes do dataset.",
+    "classes": "Classes",
+    "minority_class": "Classe minoritária",
+    "imbalance_note": "Desbalanceamento forte: a acurácia simples deixa de ser informativa. Priorizam-se PR-AUC e recall.",
+    "skewness": "Assimetria",
+    "strength": "Força",
+    "skew_note": "Alvo assimétrico: é modelado em logaritmo e o viés de escala é corrigido com o fator de smearing de Duan, para que o total previsto feche com o real."
   },
   "results": {
     "title": "Resultados",
@@ -413,7 +424,12 @@
     "drift_level_falta": "Falta",
     "drift_level_no_aplica": "Não se aplica",
     "drift_level_insuficiente": "Poucas linhas",
-    "drift_variable": "Variável"
+    "drift_variable": "Variável",
+    "target_transform": "Transformação do alvo",
+    "log_transform": "logarítmica",
+    "settings_tried": "Configurações",
+    "class": "Classe",
+    "precision": "Precisão"
   },
   "ai": {
     "title": "Motor de IA",
@@ -460,7 +476,11 @@
     "separator": "Separador",
     "decimal": "Decimal",
     "encoding": "Codificação",
-    "no_files": "Você ainda não gerou nenhum arquivo."
+    "no_files": "Você ainda não gerou nenhum arquivo.",
+    "semicolon": "ponto e vírgula",
+    "comma": "vírgula",
+    "point": "ponto",
+    "tab": "tabulação"
   },
   "job": {
     "pending": "Na fila",
@@ -518,6 +538,10 @@
     "export_xlsx": "Exportar Excel",
     "filters": "Filtros",
     "from": "De",
+    "g_barras": "{y} por {x}",
+    "g_conteo": "Registros por {x}",
+    "g_distribucion": "Distribuição de {y}",
+    "g_serie": "{y} por mês",
     "generate": "Gerar painel",
     "kpis": "Indicadores",
     "lead": "KPIs, filtros e gráficos deduzidos automaticamente do dataset. Tudo o que você vê pode ser exportado com os filtros aplicados.",

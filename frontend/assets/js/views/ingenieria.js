@@ -7,7 +7,8 @@
  * la tabla a un servidor SQL con sus verificaciones.
  */
 import * as api from '../api.js';
-import { t, num, dec } from '../i18n.js';
+import { lang, t, num, dec } from '../i18n.js';
+import { traducir } from '../idioma_motor.js';
 import * as store from '../store.js';
 import * as audio from '../audio.js';
 import { el, clear, table, badge, note, emptyState, stat, fail, toast, icon } from '../ui.js';
@@ -62,8 +63,8 @@ function tarjetaClaves(k) {
       { key: 'tipo', label: t('common.type'),
         render: (v) => badge(v, v === t('ing.keys_pk') ? 'ok' : '') },
       { key: 'columna', label: t('common.column'), mono: true },
-      { key: 'confianza', label: t('ing.keys_confidence') },
-      { key: 'por_que', label: t('ing.why') },
+      { key: 'confianza', label: t('ing.keys_confidence'), render: (v) => (v ? t(`ing.confidence_${v}`) : '') },
+      { key: 'por_que', label: t('ing.why'), render: (v) => traducir(v, lang()) },
     ], filas));
   } else {
     cuerpo.appendChild(emptyState(t('common.empty')));
@@ -184,8 +185,8 @@ function tarjetaContrato(co, dialectos, alCambiar) {
   const checks = el('div');
   co.verificaciones.forEach((v) => {
     checks.appendChild(el('details', { class: 'mt-1' },
-      el('summary', { style: 'cursor:pointer;font-weight:600', text: v.nombre }),
-      el('div', { class: 'small muted mt-1', text: v.por_que }),
+      el('summary', { style: 'cursor:pointer;font-weight:600', text: traducir(v.nombre, lang()) }),
+      el('div', { class: 'small muted mt-1', text: traducir(v.por_que, lang()) }),
       el('pre', { class: 'code mt-1', text: v.sql })));
   });
 
