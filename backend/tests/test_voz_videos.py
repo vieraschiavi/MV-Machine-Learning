@@ -128,6 +128,27 @@ def test_las_tomas_elegidas_son_de_frases_que_siguen_en_el_guion():
         assert set(frases) <= vigentes, f"sobran tomas en {lang}: {set(frases) - vigentes}"
 
 
+# ── ritmo ───────────────────────────────────────────────────────────────────
+def test_una_frase_con_ritmo_normal_no_se_toca():
+    assert voz_kobra.tempo_para(4.0, "a" * 60, "en") == 1.0
+
+
+def test_una_frase_apurada_se_estira_hasta_el_tope_de_su_idioma():
+    assert voz_kobra.tempo_para(3.0, "a" * 60, "en") == pytest.approx(17 / 20)
+    assert voz_kobra.tempo_para(3.0, "a" * 60, "pt") == pytest.approx(18 / 20)
+    assert voz_kobra.tempo_para(3.0, "a" * 60, "es") == 1.0
+
+
+def test_nunca_se_estira_tanto_que_se_note():
+    assert voz_kobra.tempo_para(1.0, "a" * 60, "en") == voz_kobra.TEMPO_MIN
+
+
+@pytest.mark.parametrize("ajuste", [voz_kobra.CFG, voz_kobra.RITMO_TOPE])
+def test_los_ajustes_por_idioma_cubren_los_del_guion(ajuste):
+    idiomas = {lang for video in generar_voz.leer_guiones().values() for lang in video}
+    assert set(ajuste) == idiomas
+
+
 # ── tomas rotas y silencios ─────────────────────────────────────────────────
 @pytest.mark.parametrize("segundos, sirve", [(4.0, True), (1.0, False), (20.0, False)])
 def test_toma_creible(segundos, sirve):

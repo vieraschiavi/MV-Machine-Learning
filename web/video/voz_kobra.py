@@ -33,10 +33,11 @@ MUESTRA_URL = ("https://raw.githubusercontent.com/vieraschiavi/Kobra/"
                "landing/video/MVKobraAI_Copiloto_Demo.mp4")
 MUESTRA_MD5 = "5038525eb092abf1ede4643fc4dbd9c8"
 
-# Los de Kobra: algo más de expresión que una llamada y un ritmo de conversación,
-# que evita tener que estirar el audio después.
+# Los de Kobra: algo más de expresión que una llamada y un ritmo de conversación.
+# La muestra habla castellano: en los otros idiomas, con menos `cfg` arrastra
+# menos el acento y no se apura tanto.
 EXPRESION = 0.45
-CFG = 0.4
+CFG = {"es": 0.4, "en": 0.2, "pt": 0.2}
 TEMPERATURA = 0.7
 SEMILLA = 42
 INTENTOS = 4
@@ -45,12 +46,17 @@ INTENTOS = 4
 # salía al modelo a 11 en una frase y a 21 en la siguiente: cada una suena bien
 # sola, pero seguidas se nota que nadie habla así.
 RITMO_MIN, RITMO_IDEAL, RITMO_MAX = 12.0, 15.0, 18.0
+# Aun así, en inglés la misma voz llega a decir 26 por segundo, que no se sigue.
+# Lo que pase del tope se estira sin cambiar el tono, hasta donde no se nota.
+RITMO_TOPE = {"es": 20.0, "en": 17.0, "pt": 18.0}
+TEMPO_MIN = 0.8
 MAX_CARACTERES = 200          # una frase entera suena mejor que partida en dos
 AIRE_ENTRE_TROZOS = 0.18
 
 # El modelo arma la voz de a fragmentos de 40 ms.
 FRAGMENTOS_POR_SEGUNDO = 25
-APAGADO_MAX = 0.4             # lo que tarda en apagarse la última palabra
+APAGADO = 0.15                # lo que suele tardar en apagarse la última palabra
+APAGADO_MAX = 0.4             # y lo que tarda como mucho
 PAUSA_MAX = 0.5               # la pausa más larga adentro de una frase
 
 # Medir la señal en ventanas de 20 ms: suficiente para encontrar un silencio.
@@ -125,10 +131,11 @@ def toma_creible(segundos: float, texto: str) -> bool:
     """¿La duración corresponde al texto que se pidió?
 
     El modelo a veces repite sílabas (dura de más) o corta antes de terminar
-    (dura de menos). Hablando se dicen unos 14 caracteres por segundo.
+    (dura de menos). Hablando se dicen unos 14 caracteres por segundo, y al doble
+    todavía se entiende: eso es apuro, que se corrige después, no un corte.
     """
     esperado = len(texto) / 14.0
-    if len(texto) >= 40 and segundos < esperado * 0.6:
+    if len(texto) >= 40 and segundos < esperado * 0.5:
         return False
     return segundos <= esperado * 2.0 + 1.5
 
@@ -242,6 +249,12 @@ def muestra(ffmpeg: str) -> Path:
     return wav
 
 
+def tempo_para(segundos: float, texto: str, lang: str) -> float:
+    """Por cuánto hay que multiplicar la velocidad para que se pueda seguir."""
+    ritmo = len(texto) / segundos
+    return min(1.0, max(TEMPO_MIN, RITMO_TOPE[lang] / ritmo))
+
+
 def _motor(ffmpeg: str):
     """El modelo con la voz ya puesta. Se prepara una vez: cargarlo y analizar
     la muestra lleva más que decir una frase corta."""
@@ -272,7 +285,7 @@ def _ensayar(motor, texto: str, lang: str, semilla: int):
     with torch.inference_mode():
         voz = motor.t3.inference(
             t3_cond=motor.conds.t3, text_tokens=torch.cat([letras, letras]),
-            max_new_tokens=1000, temperature=TEMPERATURA, cfg_weight=CFG,
+            max_new_tokens=1000, temperature=TEMPERATURA, cfg_weight=CFG[lang],
             repetition_penalty=2.0, min_p=0.05, top_p=1.0)
     lectura = motor.t3.patched_model.alignment_stream_analyzer
     if not lectura.complete:                     # se cortó antes de decir todo
@@ -290,7 +303,7 @@ def _ensayar(motor, texto: str, lang: str, semilla: int):
         frase = sacar_silencios(cortar_al_terminar(audio, motor.sr, fin), motor.sr)
         return acortar_pausas(frase, motor.sr)
 
-    return fin, grabar
+    return fin + APAGADO, grabar
 
 
 def hablar(texto: str, destino: Path, lang: str, ffmpeg: str) -> None:
@@ -302,13 +315,17 @@ def hablar(texto: str, destino: Path, lang: str, ffmpeg: str) -> None:
     sr = motor.sr
     semilla = semilla_de(texto, lang)
     aire = np.zeros(int(sr * AIRE_ENTRE_TROZOS), dtype="float32")
+    dicho = para_la_voz(texto, lang)
     partes = []
-    for trozo in partir(para_la_voz(texto, lang)):
+    for trozo in partir(dicho):
         audio = mejor_toma(
             trozo, lambda n, t=trozo: _ensayar(motor, t, lang, semilla + n))
         partes += [audio, aire]
+    frase = nivelar(np.concatenate(partes[:-1]), sr)
+    tempo = tempo_para(len(frase) / sr, dicho, lang)
     wav = destino.with_suffix(".wav")
-    sf.write(wav, nivelar(np.concatenate(partes[:-1]), sr), sr)
+    sf.write(wav, frase, sr)
     subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-i", str(wav),
+                    "-filter:a", f"atempo={tempo:.3f}",
                     "-codec:a", "libmp3lame", "-b:a", "128k", str(destino)], check=True)
     wav.unlink()
