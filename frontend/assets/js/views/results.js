@@ -165,7 +165,7 @@ function diagnosticsPanel(r) {
       box.appendChild(el('div', { class: 'card mt-2' },
         el('div', { class: 'card-head' },
           el('div', {}, el('h3', { text: t('results.confusion') }),
-            el('div', { class: 'card-sub', text: `Umbral ${dec(c.umbral, 4)}` }))),
+            el('div', { class: 'card-sub', text: `${t('results.threshold')} ${dec(c.umbral, 4)}` }))),
         table([
           { key: 'row', label: '' },
           { key: 'pos', label: t('results.pred_positive'), align: 'right', format: (v) => num(v) },
@@ -178,12 +178,12 @@ function diagnosticsPanel(r) {
   } else if (r.task === 'regression') {
     if (d.totals) {
       box.appendChild(el('div', { class: 'grid grid-3 mb-2' },
-        el('div', { class: 'stat' }, el('div', { class: 'stat-label', text: 'Total real' }),
+        el('div', { class: 'stat' }, el('div', { class: 'stat-label', text: t('results.total_real') }),
           el('div', { class: 'stat-value', text: num(d.totals.real, 0) })),
-        el('div', { class: 'stat' }, el('div', { class: 'stat-label', text: 'Total predicho' }),
+        el('div', { class: 'stat' }, el('div', { class: 'stat-label', text: t('results.total_predicted') }),
           el('div', { class: 'stat-value', text: num(d.totals.predicho, 0) })),
         el('div', { class: `stat ${Math.abs(d.totals.desvio_pct || 0) > 5 ? 'warn' : 'ok'}` },
-          el('div', { class: 'stat-label', text: 'Desvío del total' }),
+          el('div', { class: 'stat-label', text: t('results.total_gap') }),
           el('div', { class: 'stat-value', text: pct(d.totals.desvio_pct, 2, true) }))));
     }
     if (d.scatter?.length) {

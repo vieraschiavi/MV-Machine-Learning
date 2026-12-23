@@ -85,6 +85,35 @@ def test_todas_las_claves_usadas_por_el_javascript_existen():
     assert not faltantes, f"claves inexistentes: {faltantes}"
 
 
+# Nombres propios y siglas que se escriben igual en los tres idiomas.
+SIN_TRADUCCION = {"MASE", "sMAPE %", "Pearson", "Spearman", "Python", "Recall", "https://…",
+                  "SELECT * FROM esquema.tabla"}
+
+
+def _textos_a_mano(codigo: str) -> set[str]:
+    """Lo que una vista muestra sin pasar por el diccionario."""
+    textos = set()
+    for simple, plantilla in re.findall(
+            r"\b(?:text|title|label|placeholder):\s*(?:'([^']*)'|`((?:\$\{(?:[^{}]|\{[^{}]*\})*\}|[^`])*)`)", codigo):
+        fijo = re.sub(r"\$\{(?:[^{}]|\{[^{}]*\})*\}", " ", simple or plantilla).strip()
+        if re.search(r"[^\W\d_]{4,}", fijo):
+            textos.add(fijo)
+    return textos - SIN_TRADUCCION
+
+
+def test_el_detector_de_textos_a_mano_los_encuentra():
+    assert _textos_a_mano("el('p', { text: `${plan.n} descartadas` })") == {"descartadas"}
+    assert _textos_a_mano("el('p', { text: 'Total real' })") == {"Total real"}
+    assert not _textos_a_mano("el('p', { text: `${t('etl.columns_dropped')}: ${plan.n}` })")
+
+
+def test_ninguna_vista_muestra_un_texto_escrito_a_mano():
+    # Con el programa en inglés, la pantalla de ETL decía «1 descartadas».
+    a_mano = {js.name: textos for js in (FRONT / "assets" / "js").rglob("*.js")
+              if (textos := _textos_a_mano(js.read_text(encoding="utf-8")))}
+    assert not a_mano, f"textos sin traducir: {a_mano}"
+
+
 def test_los_modulos_del_frontend_estan_todos_presentes():
     js = FRONT / "assets" / "js"
     for nombre in ["app.js", "api.js", "i18n.js", "audio.js", "ui.js", "charts.js", "store.js"]:

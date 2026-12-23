@@ -110,7 +110,7 @@ function sqlPanel(datasetId) {
   return el('div', {},
     el('div', { class: 'field' },
       el('label', { text: t('explore.sql') }), box,
-      el('div', { class: 'hint', text: '{t} apunta al dataset seleccionado. Sólo SELECT y WITH.' })),
+      el('div', { class: 'hint', text: t('explore.sql_scope') })),
     btn, out);
 }
 

@@ -74,7 +74,9 @@
     "detail": "detail",
     "total": "total",
     "average": "average",
-    "metric": "Metric"
+    "metric": "Metric",
+    "job_error": "The job ended with an error",
+    "name_example": "team-a"
   },
   "topbar": {
     "language": "Language",
@@ -180,7 +182,8 @@
     "extract_selected_hint": "Tick several tables to bring them in at once: one dataset per table.",
     "source_aas": "Analysis Services",
     "aas_query": "DAX query",
-    "aas_query_hint": "Read-only: EVALUATE (or DEFINE … EVALUATE) is accepted. Click a table to query it whole, or tick several and extract them together."
+    "aas_query_hint": "Read-only: EVALUATE (or DEFINE … EVALUATE) is accepted. Click a table to query it whole, or tick several and extract them together.",
+    "extract_default": "SQL extract"
   },
   "explore": {
     "title": "Explore",
@@ -214,7 +217,8 @@
     "strongest_pairs": "Strongest relationships",
     "run_query": "Run query",
     "flag_constant": "constant",
-    "flag_identifier": "identifier"
+    "flag_identifier": "identifier",
+    "sql_scope": "{t} is the selected dataset. Only SELECT and WITH are accepted."
   },
   "etl": {
     "title": "ETL",
@@ -252,7 +256,8 @@
     "opt_group_rare": "Group rare categories",
     "opt_clip_outliers": "Clip outliers",
     "opt_drop_duplicates": "Drop duplicate rows",
-    "opt_leakage": "Audit target leakage"
+    "opt_leakage": "Audit target leakage",
+    "columns_dropped": "Dropped"
   },
   "ing": {
     "title": "Data engineering",
@@ -431,7 +436,11 @@
     "class": "Class",
     "precision": "Precision",
     "split_estratificada": "stratified",
-    "split_temporal": "by time"
+    "split_temporal": "by time",
+    "threshold": "Threshold",
+    "total_real": "Actual total",
+    "total_predicted": "Predicted total",
+    "total_gap": "Gap in the total"
   },
   "ai": {
     "title": "AI engine",
@@ -458,7 +467,8 @@
     "use1": "Translate the objective written in plain language into a dataset column.",
     "use2": "Give a second opinion on the ETL plan before it runs.",
     "use3": "Write the executive reading of the result in the chosen language.",
-    "no_provider": "No provider configured. Without AI the platform still runs in full: only the natural-language interpretation is missing."
+    "no_provider": "No provider configured. Without AI the platform still runs in full: only the natural-language interpretation is missing.",
+    "from_env": "Taken from a system environment variable."
   },
   "export": {
     "title": "Export",

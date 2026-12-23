@@ -145,7 +145,7 @@ export default {
         el('div', { class: 'stat' },
           el('div', { class: 'stat-label', text: t('common.columns') }),
           el('div', { class: 'stat-value', text: num(plan.summary.columns_in) }),
-          el('div', { class: 'stat-sub', text: `${plan.summary.columns_dropped} descartadas` })),
+          el('div', { class: 'stat-sub', text: `${t('etl.columns_dropped')}: ${plan.summary.columns_dropped}` })),
         el('div', { class: 'stat' },
           el('div', { class: 'stat-label', text: t('common.rows') }),
           el('div', { class: 'stat-value', text: num(plan.summary.rows_in) })),

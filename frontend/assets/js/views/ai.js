@@ -93,7 +93,7 @@ function providerCard(p, rerender) {
       el('div', { class: 'field' },
         el('label', { text: t('ai.api_key') }), keyInput,
         el('div', { class: 'hint' },
-          p.from_env ? 'Tomada de una variable de entorno del sistema. ' : '',
+          p.from_env ? `${t('ai.from_env')} ` : '',
           t('ai.key_stored'),
           p.docs ? el('span', {}, ' ', el('a', { href: p.docs, target: '_blank', rel: 'noopener', text: t('ai.get_key') })) : null)),
       el('div', { class: 'field' },

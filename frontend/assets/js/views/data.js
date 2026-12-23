@@ -279,7 +279,7 @@ function sqlCard(rerender) {
     job.reset();
     try {
       const r = await api.runJob(`/api/connections/${conn.id}/extract`,
-        { sql: sqlBox.value, name: nameInput.value || 'Extracción SQL', esquema },
+        { sql: sqlBox.value, name: nameInput.value || t('data.extract_default'), esquema },
         (j) => job.update(j));
       toast(`${num(r.dataset.rows)} ${t('common.rows')}`, 'ok', t('common.success'));
       audio.beep('done');

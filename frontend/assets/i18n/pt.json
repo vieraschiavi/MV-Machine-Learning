@@ -74,7 +74,9 @@
     "detail": "detalhe",
     "total": "total",
     "average": "média",
-    "metric": "Métrica"
+    "metric": "Métrica",
+    "job_error": "O trabalho terminou com um erro",
+    "name_example": "equipe-a"
   },
   "topbar": {
     "language": "Idioma",
@@ -180,7 +182,8 @@
     "extract_selected_hint": "Marque várias tabelas para trazê-las de uma vez: fica um dataset por tabela.",
     "source_aas": "Analysis Services",
     "aas_query": "Consulta DAX",
-    "aas_query_hint": "Somente leitura: aceita EVALUATE (ou DEFINE … EVALUATE). Clique numa tabela para consultá-la inteira, ou marque várias e extraia juntas."
+    "aas_query_hint": "Somente leitura: aceita EVALUATE (ou DEFINE … EVALUATE). Clique numa tabela para consultá-la inteira, ou marque várias e extraia juntas.",
+    "extract_default": "Extração SQL"
   },
   "explore": {
     "title": "Exploração",
@@ -214,7 +217,8 @@
     "strongest_pairs": "Relações mais fortes",
     "run_query": "Executar consulta",
     "flag_constant": "constante",
-    "flag_identifier": "identificador"
+    "flag_identifier": "identificador",
+    "sql_scope": "{t} é o dataset selecionado. Só são aceitos SELECT e WITH."
   },
   "etl": {
     "title": "ETL",
@@ -252,7 +256,8 @@
     "opt_group_rare": "Agrupar categorias raras",
     "opt_clip_outliers": "Limitar valores atípicos",
     "opt_drop_duplicates": "Remover linhas duplicadas",
-    "opt_leakage": "Auditar vazamento de informação"
+    "opt_leakage": "Auditar vazamento de informação",
+    "columns_dropped": "Descartadas"
   },
   "ing": {
     "title": "Engenharia de dados",
@@ -431,7 +436,11 @@
     "class": "Classe",
     "precision": "Precisão",
     "split_estratificada": "estratificada",
-    "split_temporal": "temporal"
+    "split_temporal": "temporal",
+    "threshold": "Limiar",
+    "total_real": "Total real",
+    "total_predicted": "Total previsto",
+    "total_gap": "Desvio do total"
   },
   "ai": {
     "title": "Motor de IA",
@@ -458,7 +467,8 @@
     "use1": "Traduzir o objetivo escrito em linguagem natural para a coluna do dataset.",
     "use2": "Dar uma segunda opinião sobre o plano de ETL antes de executá-lo.",
     "use3": "Redigir a leitura executiva do resultado no idioma escolhido.",
-    "no_provider": "Nenhum provedor configurado. Sem IA a plataforma continua completa: só falta a interpretação em linguagem natural."
+    "no_provider": "Nenhum provedor configurado. Sem IA a plataforma continua completa: só falta a interpretação em linguagem natural.",
+    "from_env": "Lida de uma variável de ambiente do sistema."
   },
   "export": {
     "title": "Exportação",
