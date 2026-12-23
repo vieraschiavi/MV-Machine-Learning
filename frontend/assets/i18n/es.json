@@ -429,7 +429,9 @@
     "log_transform": "logarítmica",
     "settings_tried": "Configuraciones",
     "class": "Clase",
-    "precision": "Precisión"
+    "precision": "Precisión",
+    "split_estratificada": "estratificada",
+    "split_temporal": "temporal"
   },
   "ai": {
     "title": "Motor de IA",

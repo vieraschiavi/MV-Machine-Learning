@@ -37,7 +37,7 @@ function championCard(r) {
         el('div', { class: 'stat-label', text: t('common.rows') }),
         el('div', { class: 'stat-value', text: num(r.rows_used) }),
         el('div', { class: 'stat-sub',
-          text: `${r.split.train} / ${r.split.selection} / ${r.split.holdout} · ${r.split.mode}` }))),
+          text: `${r.split.train} / ${r.split.selection} / ${r.split.holdout} · ${t(`results.split_${r.split.mode}`)}` }))),
     el('div', { class: 'mt-2' },
       ...r.verdict.notes.map((n) => note(traducir(n.text, lang()), severityKind(n.level)))));
 }
@@ -58,7 +58,7 @@ function metricsPanel(r) {
       el('div', { class: 'card-head' }, el('h3', { text: t('model.protocol_title') })),
       el('dl', { class: 'kv' },
         el('dt', { text: t('model.time_column') }),
-        el('dd', { text: r.split.time_column || `— (${r.split.mode})` }),
+        el('dd', { text: r.split.time_column || `— (${t(`results.split_${r.split.mode}`)})` }),
         el('dt', { text: t('model.feature_selection') }),
         el('dd', { text: r.feature_selection?.applied
           ? `${r.n_features_in} → ${r.feature_selection.kept.length} · ${traducir(r.feature_selection.reason, lang())}`

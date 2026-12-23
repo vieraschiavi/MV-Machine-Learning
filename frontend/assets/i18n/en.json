@@ -429,7 +429,9 @@
     "log_transform": "log",
     "settings_tried": "Settings tried",
     "class": "Class",
-    "precision": "Precision"
+    "precision": "Precision",
+    "split_estratificada": "stratified",
+    "split_temporal": "by time"
   },
   "ai": {
     "title": "AI engine",
