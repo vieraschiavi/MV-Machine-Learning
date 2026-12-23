@@ -78,7 +78,7 @@ PRONUNCIACION = {
     "pt": {"MV AutoML Studio": "eme vê auto eme ele estúdio",
            "AutoML": "auto eme ele", "CSV": "cê esse vê", "SQL": "esse quê ele"},
     "en": {"MV AutoML Studio": "M V Auto M L Studio",
-           "AutoML": "Auto M L", "CSV": "C S V", "SQL": "S Q L"},
+           "AutoML": "Auto M L", "CSV": "see ess vee", "SQL": "sequel"},
 }
 
 _modelo = None
