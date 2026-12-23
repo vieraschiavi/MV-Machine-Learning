@@ -1,22 +1,17 @@
 # Procedencia de este skill
 
-Copia del skill personal `all-in-one-tech-team` (18 módulos), activado a nivel
-proyecto para que cargue en cualquier sesión de Claude Code que abra este repo.
-Se mantiene en su origen, no acá: para actualizarlo, volver a copiar la carpeta
-entera desde el skill personal.
+Copia del skill personal `all-in-one-tech-team` (29 módulos, versión del 23-dic-2026), activado a
+nivel proyecto para que cargue en cualquier sesión de Claude Code que abra este repo. Se mantiene en
+su origen, no acá: para actualizarlo se reemplaza la carpeta entera por la versión nueva.
 
-## Único cambio respecto del original
+Los packs de terceros (módulos 20 a 28) llevan su repo, commit y licencia en
+`references/packs/PROCEDENCIA.md` y `references/packs/LICENCIAS.md`.
 
-`scripts/cicd_check.py`, fixture `WF_ROTO` de la demo: el token de GitHub de
-ejemplo se arma en tiempo de ejecución (`"ghp_" + "…"`) en vez de estar escrito
-entero. Escrito entero, el escaneo de secretos de GitHub lo toma por uno real y
-puede bloquear el push del repositorio. La demo lo sigue detectando igual
-(`secreto-en-texto-plano`); verificado con `python scripts/cicd_check.py --demo`.
+## Cambios respecto del original (repetirlos al actualizar la copia)
 
-**Al actualizar la copia, repetir este cambio.**
-
-## Instalarlo para todos tus proyectos (Windows)
-
-Desde la carpeta que contiene `all-in-one-tech-team`:
-
-    xcopy /E /I /Y all-in-one-tech-team "%USERPROFILE%\.claude\skills\all-in-one-tech-team"
+1. `scripts/cicd_check.py`: el token de GitHub de ejemplo de la demo se arma en tiempo de ejecución.
+   Escrito entero, el escaneo de secretos de GitHub lo toma por uno real y puede bloquear el push.
+2. `references/casos-test.md` y `references/casos-disparo.txt`: los prompts de prueba van sin nombres
+   de empresas ni de sistemas internos.
+3. `references/packs/PROCEDENCIA.md` y `scripts/armar_packs.py`: sin los identificadores de los
+   archivos privados de donde salieron los packs.
