@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import json
 import re
 import subprocess
 from pathlib import Path
@@ -75,6 +76,17 @@ PRONUNCIACION = {
 }
 
 _modelo = None
+
+
+def semilla_de(texto: str, lang: str) -> int:
+    """La toma elegida para esta frase, o la de siempre.
+
+    A veces una palabra sale mal dicha («gatos» por «datos») aunque el ritmo sea
+    bueno. Para ésas se prueba con otra semilla y se anota en `tomas.json`, con el
+    texto como clave: si la frase cambia, la elección deja de valer sola.
+    """
+    elegidas = json.loads((AQUI / "tomas.json").read_text(encoding="utf-8"))
+    return elegidas.get(lang, {}).get(texto, SEMILLA)
 
 
 def disponible() -> bool:
@@ -281,14 +293,14 @@ def _ensayar(motor, texto: str, lang: str, semilla: int):
     return fin, grabar
 
 
-def hablar(texto: str, destino: Path, lang: str, ffmpeg: str,
-           semilla: int = SEMILLA) -> None:
+def hablar(texto: str, destino: Path, lang: str, ffmpeg: str) -> None:
     """Escribe en `destino` (mp3) la frase dicha con la voz de Kobra."""
     import numpy as np
     import soundfile as sf
 
     motor = _motor(ffmpeg)
     sr = motor.sr
+    semilla = semilla_de(texto, lang)
     aire = np.zeros(int(sr * AIRE_ENTRE_TROZOS), dtype="float32")
     partes = []
     for trozo in partir(para_la_voz(texto, lang)):

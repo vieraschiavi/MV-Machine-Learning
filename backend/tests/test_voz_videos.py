@@ -6,6 +6,7 @@ lugar, otra voz que se cuela, un silencio de más.
 """
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -109,6 +110,22 @@ def test_partir_corta_entre_oraciones_y_no_pierde_texto():
     trozos = voz_kobra.partir(texto, tope=35)
     assert trozos == ["Una frase corta. Otra frase corta.", "Y una más."]
     assert voz_kobra.partir("") == []
+
+
+def test_una_toma_elegida_vale_solo_para_su_frase(tmp_path, monkeypatch):
+    (tmp_path / "tomas.json").write_text('{"es": {"Hola.": 7}}', encoding="utf-8")
+    monkeypatch.setattr(voz_kobra, "AQUI", tmp_path)
+    assert voz_kobra.semilla_de("Hola.", "es") == 7
+    assert voz_kobra.semilla_de("Hola.", "pt") == voz_kobra.SEMILLA
+    assert voz_kobra.semilla_de("Chau.", "es") == voz_kobra.SEMILLA
+
+
+def test_las_tomas_elegidas_son_de_frases_que_siguen_en_el_guion():
+    elegidas = json.loads((VIDEO / "tomas.json").read_text(encoding="utf-8"))
+    guiones = generar_voz.leer_guiones()
+    for lang, frases in elegidas.items():
+        vigentes = {paso["text"] for video in guiones.values() for paso in video[lang]}
+        assert set(frases) <= vigentes, f"sobran tomas en {lang}: {set(frases) - vigentes}"
 
 
 # ── tomas rotas y silencios ─────────────────────────────────────────────────
