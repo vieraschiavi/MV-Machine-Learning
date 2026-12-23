@@ -34,6 +34,21 @@ huella; los pasos para instalar el motor están arriba de todo en
 `web/video/voz_kobra.py`. Sin tarjeta gráfica tarda alrededor de un minuto por
 frase, y sólo se vuelve a decir lo que cambió.
 
+La muestra habla castellano. En inglés y en portugués la misma voz se apura, así
+que esos idiomas llevan otro ajuste y un tope de velocidad; lo que lo pasa se
+estira sin cambiar el tono.
+
+A veces una palabra sale mal dicha aunque el ritmo sea bueno («gatos» por
+«datos»). Conviene escuchar todo antes de filmar. Para repetir una sola frase se
+anota otra semilla en `web/video/tomas.json`, con el texto como clave:
+
+```json
+{ "es": { "Con un clic, prueba distintos métodos sobre tus datos.": 142 } }
+```
+
+y se borra su `.mp3` de `web/video/.audio/`. Si después cambia el texto, la
+elección deja de valer sola.
+
 Con `MV_VOZ` se puede pedir otra (`edge`, `piper` o `elevenlabs`). Si la voz
 elegida falla, el proceso se corta: nunca sigue con otra a mitad de un video.
 
