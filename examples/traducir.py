@@ -127,9 +127,9 @@ COLUMNAS_PANEL = {
         "MoratorioYMultas": "MoraEMultas",
         "CompensatoriosYDevoluciones": "JurosEDevolucoes",
         "TotalCobrado": "TotalRecebido",
-        "PorcentajeTotalCobradoSobreAcumulado": "PercentualRecebidoSobreAcumulado",
+        "PorcentajeTotalCobradoSobreAcumulado": "PercentualTotalRecebidoSobreAcumulado",
         "PorcentajeCobradoAtrasadoSobreVencido": "PercentualAtrasadoSobreVencido",
-        "PorcentajeTotalCobradoSobreMes": "PercentualRecebidoSobreMes",
+        "PorcentajeTotalCobradoSobreMes": "PercentualTotalRecebidoSobreMes",
         "SociosACobrarAcumulado": "ClientesAReceberAcumulado",
         "SociosACobrarVencidos": "ClientesAReceberVencidos",
         "SociosACobrarDelMes": "ClientesAReceberDoMes",
@@ -143,6 +143,15 @@ VALORES_PANEL = {
                             "Prendario": "Secured"}},
     "pt": {"TipoCliente": {"Consumo": "Consumo", "Tarjeta": "Cartao",
                            "Prendario": "Garantido"}},
+}
+
+# ── ventas mensuales, el ejemplo de Proyecciones ─────────────────────────────
+# Los países se escriben igual en los tres idiomas.
+COLUMNAS_VENTAS = {
+    "en": {"Fecha": "Date", "Pais": "Country", "Ventas": "Sales",
+           "PrecioPromedio": "AveragePrice", "Publicidad": "Advertising"},
+    "pt": {"Fecha": "Data", "Pais": "Pais", "Ventas": "Vendas",
+           "PrecioPromedio": "PrecoMedio", "Publicidad": "Publicidade"},
 }
 
 
@@ -159,6 +168,7 @@ def main() -> None:
     gestiones = pd.read_csv(AQUI / "gestiones_con_texto.csv", sep=";",
                             encoding="utf-8-sig")
     panel = pd.read_excel(AQUI / "cobranzas_panel.xlsx")
+    ventas = pd.read_csv(AQUI / "ventas_mensuales.csv", sep=";", encoding="utf-8-sig")
 
     for lang in IDIOMAS:
         g = _traducir(gestiones, COLUMNAS_GESTIONES[lang], VALORES_GESTIONES[lang])
@@ -175,6 +185,11 @@ def main() -> None:
         destino = AQUI / f"cobranzas_panel-{lang}.xlsx"
         p.to_excel(destino, index=False)
         print(f"{len(p)} filas → {destino.name}")
+
+        destino = AQUI / f"ventas_mensuales-{lang}.csv"
+        _traducir(ventas, COLUMNAS_VENTAS[lang], {}).to_csv(
+            destino, index=False, sep=";", encoding="utf-8-sig")
+        print(f"{len(ventas)} filas → {destino.name}")
 
 
 if __name__ == "__main__":
