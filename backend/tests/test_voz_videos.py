@@ -165,7 +165,16 @@ def test_se_saca_el_murmullo_final_y_se_respeta_una_frase_entera():
     assert len(voz_kobra.sacar_murmullo(dos_oraciones, SR)) == len(dos_oraciones)
 
 
+def test_todas_las_frases_quedan_al_mismo_volumen_y_sin_saturar():
+    fuerte = np.concatenate([_tono(1), _silencio(0.5)])
+    volumenes = [np.abs(voz_kobra.nivelar(fuerte * g, SR)).max() for g in (0.2, 1.0, 2.5)]
+    assert volumenes == pytest.approx([volumenes[0]] * 3)
+    chasquido = np.concatenate([_tono(1) * 0.1, [1.0]])
+    assert np.abs(voz_kobra.nivelar(chasquido, SR)).max() <= voz_kobra.PICO_MAX + 1e-9
+
+
 def test_un_audio_mudo_no_rompe_nada():
     mudo = _silencio(1)
+    assert np.array_equal(voz_kobra.nivelar(mudo, SR), mudo)
     assert len(voz_kobra.sacar_silencios(mudo, SR)) == len(mudo)
     assert len(voz_kobra.sacar_murmullo(mudo, SR)) == len(mudo)

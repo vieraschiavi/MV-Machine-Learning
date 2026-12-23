@@ -53,6 +53,11 @@ UMBRAL_DB = -40.0
 MARGEN_INICIO = 0.04
 MARGEN_FIN = 0.12
 
+# El modelo lleva cada frase al mismo pico, no al mismo volumen: entre una y otra
+# había hasta 4 dB, y en un video se oye como si se alejara del micrófono.
+VOLUMEN_DB = -18.0
+PICO_MAX = 0.95
+
 # Cómo se DICEN las siglas. Sólo cambia lo que oye el sintetizador: el subtítulo
 # muestra el guion tal cual.
 PRONUNCIACION = {
@@ -181,6 +186,18 @@ def sacar_silencios(audio, sr: int):
     return audio[desde:hasta]
 
 
+def nivelar(audio, sr: int):
+    """Todas las frases al mismo volumen, medido sólo donde hay voz."""
+    import numpy as np
+
+    sonido, paso = _con_sonido(audio, sr)
+    if not sonido.any():
+        return audio
+    voz = audio[: len(sonido) * paso].reshape(-1, paso)[sonido]
+    ganancia = 10 ** (VOLUMEN_DB / 20) / np.sqrt((voz ** 2).mean())
+    return audio * min(ganancia, PICO_MAX / np.abs(audio).max())
+
+
 def muestra(ffmpeg: str) -> Path:
     """La muestra de voz en WAV, bajada del repositorio de Kobra la primera vez."""
     carpeta = AQUI / ".voces"
@@ -240,7 +257,7 @@ def hablar(texto: str, destino: Path, lang: str, ffmpeg: str,
             trozo, lambda n, t=trozo: _grabar(motor, t, lang, semilla + n), sr)
         partes += [audio, aire]
     wav = destino.with_suffix(".wav")
-    sf.write(wav, np.concatenate(partes[:-1]), sr)
+    sf.write(wav, nivelar(np.concatenate(partes[:-1]), sr), sr)
     subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-i", str(wav),
                     "-codec:a", "libmp3lame", "-b:a", "128k", str(destino)], check=True)
     wav.unlink()
