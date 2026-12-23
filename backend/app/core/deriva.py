@@ -63,13 +63,48 @@ def _es_numerica(s: pd.Series) -> bool:
     return pd.api.types.is_numeric_dtype(s) and not pd.api.types.is_bool_dtype(s)
 
 
+def _sin_ruido(v: np.ndarray) -> np.ndarray:
+    """Iguala los valores que difieren sólo en las últimas cifras del float64.
+
+    Una probabilidad calibrada es escalonada: muchas filas comparten el mismo
+    valor, y el mismo escalón sale 0,584091 en una fila y 0,5840910000000001 en
+    otra según el orden de las sumas (versión de numpy o xgboost, núcleos). Los
+    cortes de cuantil caen justo sobre los escalones, así que ese redondeo abría
+    un tramo de ancho cero que se llenaba o vaciaba al azar: deriva «moderada»
+    con datos del mismo proceso. En float32 (7 cifras significativas) esas
+    diferencias desaparecen sin importar la escala de la variable, y a los
+    deciles no les cambia nada.
+    """
+    return np.asarray(v, dtype=float).astype(np.float32).astype(float)
+
+
 def _props_numericas(x: np.ndarray, cortes: np.ndarray, n_total: int) -> list[float]:
     """Proporción por tramo, sobre TODAS las filas: el último tramo son los vacíos."""
     tramos = len(cortes) + 1
     if n_total == 0:
         return [0.0] * (tramos + 1)
-    cuenta = np.bincount(np.searchsorted(cortes, x, side="right"), minlength=tramos)
+    cuenta = np.bincount(np.searchsorted(_sin_ruido(cortes), _sin_ruido(x), side="right"),
+                         minlength=tramos)
     return (np.append(cuenta, n_total - len(x)) / n_total).tolist()
+
+
+def _alinear_tramos(cortes: np.ndarray, props: list[float]) -> tuple[np.ndarray, list[float]]:
+    """Cortes sin repetidos y la referencia sumada en los tramos que se juntan.
+
+    Los perfiles guardados antes de :func:`_sin_ruido` pueden traer dos cortes
+    que sólo difieren en la última cifra. El tramo de ancho cero entre ellos se
+    junta con el de arriba, que es adonde van esos valores al comparar.
+    """
+    limpios = _sin_ruido(cortes)
+    unicos = np.unique(limpios)
+    if len(unicos) == len(limpios):
+        return unicos, list(props)
+    # tramo 0: debajo del primer corte; tramo i: desde el corte i-1 (side="right")
+    destino = np.concatenate(([0], np.searchsorted(unicos, limpios, side="right")))
+    juntas = np.zeros(len(unicos) + 2)
+    np.add.at(juntas, destino, np.asarray(props[:-1], dtype=float))
+    juntas[-1] = props[-1]                      # los vacíos quedan aparte
+    return unicos, juntas.tolist()
 
 
 def _props_categoricas(valores: pd.Series, categorias: list[str], n_total: int) -> list[float]:
@@ -87,8 +122,8 @@ def perfilar_columna(s: pd.Series) -> dict[str, Any]:
     n = len(s)
     nulos = float(s.isna().mean()) if n else 0.0
     if _es_numerica(s):
-        x = s.dropna().to_numpy(dtype=float)
-        cortes = (np.unique(np.quantile(x, np.linspace(0, 1, N_TRAMOS + 1)[1:-1]))
+        x = _sin_ruido(s.dropna().to_numpy(dtype=float))
+        cortes = (np.unique(_sin_ruido(np.quantile(x, np.linspace(0, 1, N_TRAMOS + 1)[1:-1])))
                   if len(x) else np.array([]))
         return {"tipo": "numerica", "cortes": cortes.tolist(),
                 "props": _props_numericas(x, cortes, n), "nulos": nulos, "n": n}
@@ -138,10 +173,11 @@ def comparar(perfil: dict[str, Any], s: pd.Series | None) -> dict[str, Any]:
     if s is None:
         return {**out, "nivel": "falta"}
     n = len(s)
+    props_ref = perfil.get("props")            # un identificador no tiene tramos
     if perfil["tipo"] == "numerica":
         x = pd.to_numeric(s, errors="coerce")
         out["nulos_nuevos"] = float(x.isna().mean()) if n else 0.0
-        cortes = np.asarray(perfil["cortes"], dtype=float)
+        cortes, props_ref = _alinear_tramos(np.asarray(perfil["cortes"], dtype=float), props_ref)
         actual = _props_numericas(x.dropna().to_numpy(dtype=float), cortes, n)
     else:
         out["nulos_nuevos"] = float(s.isna().mean()) if n else 0.0
@@ -151,8 +187,8 @@ def comparar(perfil: dict[str, Any], s: pd.Series | None) -> dict[str, Any]:
         actual = _props_categoricas(valores, perfil["categorias"], n)
         if perfil.get("conocidas") is not None and n:
             out["categorias_nuevas"] = float((~valores.isin(perfil["conocidas"])).sum() / n)
-    out["psi"] = round(psi(perfil["props"], actual), 6)
-    out["ruido"] = round(ruido(perfil["props"], actual, perfil.get("n"), n), 6)
+    out["psi"] = round(psi(props_ref, actual), 6)
+    out["ruido"] = round(ruido(props_ref, actual, perfil.get("n"), n), 6)
     # Lo que el azar puede explicar no es deriva, por más que cruce un umbral.
     return {**out, "nivel": nivel(out["psi"]) if out["psi"] > out["ruido"] else "estable"}
 
