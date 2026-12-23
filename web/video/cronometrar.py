@@ -29,7 +29,10 @@ from generar_voz import IDIOMAS, VIDEOS, clip, duracion
 
 AQUI = Path(__file__).resolve().parent
 ARRANQUE = 0.6      # aire antes de la primera frase
-PAUSA = 0.8         # silencio entre una frase y la siguiente
+# El silencio entre una frase y la siguiente. Las frases llegan sin aire en las
+# puntas (`voz_kobra.sacar_silencios`), así que éste es casi todo el que se oye:
+# con 0.8 más el que traía cada audio se juntaban casi dos segundos de demora.
+PAUSA = 0.5
 
 
 def cronometrar(nombre: str, lang: str, pasos: list[dict]) -> list[dict]:

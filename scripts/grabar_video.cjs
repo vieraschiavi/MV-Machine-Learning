@@ -23,7 +23,7 @@
  * cambia el texto de la narración hay que correr ese primero.
  */
 const { chromium } = require('playwright');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, spawnSync } = require('node:child_process');
 
 /** ffmpeg explica sus fallas por stderr; sin esto llegan como un array de bytes. */
 function ffmpeg(args) {
@@ -539,10 +539,30 @@ function filtroDeImagen(recorte, espera, duracion) {
   return `${pasos.join(',')},trim=duration=${duracion}[v]`;
 }
 
+const audioDe = (i) => path.join(AUDIO, `${NOMBRE}-${IDIOMA}-${String(i).padStart(2, '0')}.mp3`);
+
+/** Segundos que dura un audio, leídos de lo que ffmpeg cuenta del archivo. */
+function segundosDe(archivo) {
+  const { stderr } = spawnSync(FFMPEG, ['-hide_banner', '-i', archivo], { encoding: 'utf8' });
+  const m = /Duration: (\d+):(\d+):([\d.]+)/.exec(stderr);
+  if (!m) throw new Error(`no pude medir ${archivo}`);
+  return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+}
+
+// Lo que la última pantalla queda a la vista cuando la voz ya terminó: alcanza
+// para leerla sin que parezca que el video se colgó en silencio.
+const COLA = 3.5;
+
+/** Hasta dónde llega el video: el final de la última frase y un respiro. */
+function largoDelVideo(tramos) {
+  const ultimo = tramos.length - 1;
+  return Math.ceil(tramos[ultimo].t + segundosDe(audioDe(ultimo)) + COLA);
+}
+
 /** Une los tramos de audio en una sola pista, cada uno en su segundo. */
 function pistaDeAudio(tramos, duracion, salida) {
   const partes = tramos
-    .map((tr, i) => ({ tr, i, f: path.join(AUDIO, `${NOMBRE}-${IDIOMA}-${String(i).padStart(2, '0')}.mp3`) }))
+    .map((tr, i) => ({ tr, i, f: audioDe(i) }))
     .filter((x) => fs.existsSync(x.f));
   if (!partes.length) throw new Error(`no hay audio en ${AUDIO} para ${IDIOMA}`);
 
@@ -564,7 +584,7 @@ function pistaDeAudio(tramos, duracion, salida) {
   if (!fs.existsSync(CHROME)) throw new Error(`no encuentro Chromium en ${CHROME}`);
   console.log(`ffmpeg: ${FFMPEG}`);
   const tramos = guion(NOMBRE, IDIOMA);
-  const duracion = Math.ceil(tramos[tramos.length - 1].t) + 11;   // cola para leer la última pantalla
+  const duracion = largoDelVideo(tramos);
   console.log(`${NOMBRE}-${IDIOMA}: ${tramos.length} tramos, ${duracion} s`);
 
   const ds = await preparar();

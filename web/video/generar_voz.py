@@ -1,17 +1,18 @@
 """Sintetiza la narración de los videos y la monta sobre el video mudo.
 
-Las voces son **las mismas que ya narran los otros productos de la casa**, para
-que todo suene igual. Tres motores, en este orden:
+La voz es **la de los videos de MV Kobra AI** (ver `voz_kobra.py`): rioplatense,
+la misma en los tres idiomas, sintetizada en la propia máquina y sin clave.
 
-1. **edge-tts** con `es-UY-MateoNeural`, `en-US-GuyNeural` y `pt-BR-AntonioNeural`
-   — las de los videos y Reels de MV Cliente IA, familia rioplatense. Gratis y
-   sin clave. Habla por WebSocket y sale por el proxy del entorno si lo hay;
-   si aun así no puede, se pasa al motor siguiente.
-2. **Piper**, local y offline, con `es_AR-daniela-high` — la voz de los videos
-   de MV Agéndate IA y Project Management MV.
-3. **ElevenLabs** (`eleven_multilingual_v2`), la de las demos de Kobra, cuando
-   estén configuradas `ELEVENLABS_API_KEY` y `ELEVENLABS_VOICE_ID`. Si hay
-   clave se usa primero: es la de mejor calidad.
+Hay otras tres, que sólo se usan si se piden con `MV_VOZ`:
+
+* `edge` — `es-UY-MateoNeural`, `en-US-GuyNeural` y `pt-BR-AntonioNeural`, las de
+  los videos de MV Cliente IA. Gratis, por WebSocket, sale por el proxy si lo hay.
+* `piper` — local y offline, la de los videos de MV Agéndate IA.
+* `elevenlabs` — con `ELEVENLABS_API_KEY` y `ELEVENLABS_VOICE_ID`. Se paga por
+  carácter.
+
+Si la voz pedida falla, el proceso se corta. Antes pasaba solo al motor siguiente,
+y un video podía quedar narrado por dos personas distintas sin que nada avisara.
 
 El guion sale de `guiones.js`, que es también lo que muestra la web: no hay
 forma de que el audio diga una cosa y la página otra. De paso se escriben los
@@ -32,6 +33,7 @@ import wave
 from pathlib import Path
 
 import generar_subtitulos
+import voz_kobra
 
 AQUI = Path(__file__).resolve().parent
 IDIOMAS = ("es", "en", "pt")
@@ -118,7 +120,7 @@ def voz_edge(texto: str, destino: Path, lang: str) -> bool:
         asyncio.run(hablar())
         return destino.exists() and destino.stat().st_size > 500
     except Exception as exc:
-        print(f"  edge-tts no pudo ({type(exc).__name__}), se usa la voz local")
+        print(f"  edge-tts no pudo ({type(exc).__name__})")
         return False
 
 
@@ -156,35 +158,54 @@ def voz_piper(texto: str, destino: Path, lang: str) -> bool:
     return True
 
 
-def motores() -> tuple[bool, str, str]:
-    """Si hay clave de ElevenLabs, se usa primero: es la de mejor calidad."""
+def hablar_kobra(texto: str, destino: Path, lang: str) -> bool:
+    if not voz_kobra.disponible():
+        raise SystemExit("falta instalar la voz de Kobra: los pasos están en "
+                         "web/video/voz_kobra.py (o elegí otra con MV_VOZ)")
+    voz_kobra.hablar(texto, destino, lang, ffmpeg())
+    return True
+
+
+def hablar_elevenlabs(texto: str, destino: Path, lang: str) -> bool:
     key = os.getenv("ELEVENLABS_API_KEY", "")
     voice = (os.getenv("ELEVENLABS_VOICE_ID", "")
              or os.getenv("ELEVENLABS_VOICE_ID_GESTOR", ""))
-    return len(key) > 10 and bool(voice), key, voice
+    if not key or not voice:
+        raise SystemExit("faltan ELEVENLABS_API_KEY y ELEVENLABS_VOICE_ID")
+    return voz_elevenlabs(texto, destino, key, voice)
+
+
+MOTORES = {"kobra": hablar_kobra, "edge": voz_edge, "piper": voz_piper,
+           "elevenlabs": hablar_elevenlabs}
+
+
+def motor_elegido() -> str:
+    """La voz que narra todo: la de Kobra, salvo que se pida otra."""
+    motor = os.getenv("MV_VOZ", "").strip().lower() or "kobra"
+    if motor not in MOTORES:
+        raise SystemExit(f"MV_VOZ={motor}: tiene que ser una de {', '.join(MOTORES)}")
+    return motor
 
 
 def clip(nombre: str, lang: str, i: int, texto: str) -> Path:
     """El mp3 de un tramo, sintetizado si hace falta.
 
-    Al lado del audio queda el texto que lo generó. Sin eso, cambiar una frase
-    del guion dejaba el audio viejo en su lugar —el nombre del archivo sólo
-    depende del número de tramo— y el video seguía diciendo lo de antes,
-    mientras el subtítulo mostraba lo nuevo.
+    Al lado del audio quedan la voz y el texto que lo generaron. Sin el texto,
+    cambiar una frase del guion dejaba el audio viejo en su lugar —el nombre del
+    archivo sólo depende del número de tramo— y el video seguía diciendo lo de
+    antes. Sin la voz, cambiar de voz no cambiaba nada de lo ya sintetizado.
     """
     carpeta = AQUI / ".audio"
     carpeta.mkdir(exist_ok=True)
     mp3 = carpeta / f"{nombre}-{lang}-{i:02d}.mp3"
     marca = mp3.with_suffix(".txt")
-    if mp3.exists() and marca.exists() and marca.read_text(encoding="utf-8") == texto:
+    motor = motor_elegido()
+    firma = f"{motor}\n{texto}"
+    if mp3.exists() and marca.exists() and marca.read_text(encoding="utf-8") == firma:
         return mp3
-    premium, key, voice = motores()
-    ok = ((voz_elevenlabs(texto, mp3, key, voice) if premium else False)
-          or voz_edge(texto, mp3, lang)
-          or voz_piper(texto, mp3, lang))
-    if not ok:
-        raise SystemExit(f"no se pudo sintetizar: {texto[:60]}…")
-    marca.write_text(texto, encoding="utf-8")
+    if not MOTORES[motor](texto, mp3, lang):
+        raise SystemExit(f"la voz «{motor}» no pudo decir: {texto[:60]}…")
+    marca.write_text(firma, encoding="utf-8")
     return mp3
 
 
@@ -229,9 +250,7 @@ def montar(video: Path, tramos: list[tuple[float, Path]], salida: Path,
 
 def main(idiomas: tuple[str, ...]) -> None:
     guiones = leer_guiones()
-    premium, _, _ = motores()
-    print("voz:", "ElevenLabs, la de las demos de Kobra" if premium
-          else "edge-tts (es-UY-MateoNeural), con Piper local de respaldo")
+    print("voz:", motor_elegido())
 
     for nombre in VIDEOS:
         for lang in idiomas:
