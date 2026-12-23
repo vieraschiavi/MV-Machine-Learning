@@ -50,8 +50,16 @@ def _detalle(inf: dict) -> str:
 
 @pytest.fixture(scope="module")
 def modelo(ventas):
-    return N.entrenar(ventas, objetivo="compro", excluir=["cliente"],
-                      presupuesto_segundos=6, max_modelos=2, explicacion_shap=False)
+    # El presupuesto de AutoML es de reloj: cuántas configuraciones alcanza a probar Optuna
+    # depende de la velocidad del runner, y con eso cambia el modelo ganador. El mismo código
+    # dio «estable» en un run de CI y «moderada» en el siguiente (PSI de la predicción 0,205
+    # contra un ruido de 0,154). Sin la búsqueda, cada familia entra con sus hiperparámetros
+    # por defecto y el modelo depende sólo de los datos y la semilla: estas pruebas miden
+    # siempre el mismo modelo, en cualquier máquina.
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(N.A, "HAS_OPTUNA", False)
+        return N.entrenar(ventas, objetivo="compro", excluir=["cliente"],
+                          presupuesto_segundos=6, max_modelos=2, explicacion_shap=False)
 
 
 class FakeSparkDF:
