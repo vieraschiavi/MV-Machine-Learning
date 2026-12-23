@@ -35,7 +35,7 @@ import generar_subtitulos
 
 AQUI = Path(__file__).resolve().parent
 IDIOMAS = ("es", "en", "pt")
-VIDEOS = ("recorrido", "tablero")
+VIDEOS = ("recorrido", "tablero", "proyeccion")
 
 # edge-tts: las voces de los videos de MV Cliente IA (es-UY = rioplatense)
 EDGE = {
