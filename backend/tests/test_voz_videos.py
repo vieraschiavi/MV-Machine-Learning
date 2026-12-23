@@ -122,33 +122,31 @@ FRASE = "Cada indicador compara contra el mes anterior y contra el año."
 
 
 def _tomas(*segundos):
-    """Un grabador que en cada intento devuelve un audio de otra duración."""
-    pedidas = []
+    """Un ensayo que en cada intento dura distinto, y la lista de lo que se grabó."""
+    grabadas = []
 
-    def grabar(intento):
-        pedidas.append(intento)
-        return _tono(segundos[intento])
-    return grabar, pedidas
-
-
-def test_se_queda_con_la_primera_toma_que_tiene_ritmo_de_conversacion():
-    grabar, pedidas = _tomas(2.9, 4.0, 4.2, 4.2)       # la primera sale apurada
-    audio = voz_kobra.mejor_toma(FRASE, grabar, SR)
-    assert len(audio) / SR == pytest.approx(4.0)
-    assert pedidas == [0, 1]
+    def ensayar(intento):
+        return segundos[intento], lambda: grabadas.append(intento) or segundos[intento]
+    return ensayar, grabadas
 
 
-def test_si_ninguna_tiene_buen_ritmo_usa_la_mas_cercana():
-    grabar, pedidas = _tomas(7.5, 6.0, 2.8, 9.0)
-    audio = voz_kobra.mejor_toma(FRASE, grabar, SR)
-    assert len(audio) / SR == pytest.approx(6.0)
-    assert len(pedidas) == voz_kobra.INTENTOS
+def test_se_graba_solo_la_primera_toma_con_ritmo_de_conversacion():
+    ensayar, grabadas = _tomas(2.9, 4.0, 4.2, 4.2)       # la primera sale apurada
+    assert voz_kobra.mejor_toma(FRASE, ensayar) == 4.0
+    assert grabadas == [1]
+
+
+def test_si_ninguna_tiene_buen_ritmo_graba_la_mas_cercana():
+    ensayar, grabadas = _tomas(7.5, 6.0, 2.8, 9.0)
+    assert voz_kobra.mejor_toma(FRASE, ensayar) == 6.0
+    assert grabadas == [1]
 
 
 def test_si_todas_salen_rotas_avisa():
-    grabar, _ = _tomas(0.0, 0.5, 30.0, 0.8)
+    ensayar, grabadas = _tomas(0.0, 0.5, 30.0, 0.8)
     with pytest.raises(RuntimeError, match="ninguna"):
-        voz_kobra.mejor_toma(FRASE, grabar, SR)
+        voz_kobra.mejor_toma(FRASE, ensayar)
+    assert grabadas == []
 
 
 def test_se_saca_el_aire_de_las_puntas_y_no_el_del_medio():
@@ -158,11 +156,22 @@ def test_se_saca_el_aire_de_las_puntas_y_no_el_del_medio():
     assert len(limpio) / SR == pytest.approx(esperado, abs=0.05)
 
 
-def test_se_saca_el_murmullo_final_y_se_respeta_una_frase_entera():
-    frase = np.concatenate([_tono(2), _silencio(0.5), _tono(0.4)])
-    assert len(voz_kobra.sacar_murmullo(frase, SR)) / SR == pytest.approx(2.0, abs=0.05)
-    dos_oraciones = np.concatenate([_tono(2), _silencio(0.5), _tono(1.5)])
-    assert len(voz_kobra.sacar_murmullo(dos_oraciones, SR)) == len(dos_oraciones)
+@pytest.mark.parametrize("inventado", [0.3, 1.7])
+def test_se_corta_lo_que_el_modelo_inventa_despues_de_terminar(inventado):
+    audio = np.concatenate([_tono(2), _silencio(0.3), _tono(inventado)])
+    assert len(voz_kobra.cortar_al_terminar(audio, SR, 1.8)) / SR == pytest.approx(2.0, abs=0.03)
+
+
+def test_no_se_corta_una_palabra_que_viene_despues_de_una_pausa():
+    audio = np.concatenate([_tono(2), _silencio(0.45), _tono(0.6)])
+    assert len(voz_kobra.cortar_al_terminar(audio, SR, 2.9)) / SR == pytest.approx(3.05, abs=0.03)
+
+
+def test_una_pausa_larga_se_acorta_y_una_normal_queda_igual():
+    larga = np.concatenate([_tono(1), _silencio(0.9), _tono(1)])
+    assert len(voz_kobra.acortar_pausas(larga, SR)) / SR == pytest.approx(2.5, abs=0.03)
+    normal = np.concatenate([_tono(1), _silencio(0.3), _tono(1)])
+    assert len(voz_kobra.acortar_pausas(normal, SR)) == len(normal)
 
 
 def test_todas_las_frases_quedan_al_mismo_volumen_y_sin_saturar():
@@ -177,4 +186,3 @@ def test_un_audio_mudo_no_rompe_nada():
     mudo = _silencio(1)
     assert np.array_equal(voz_kobra.nivelar(mudo, SR), mudo)
     assert len(voz_kobra.sacar_silencios(mudo, SR)) == len(mudo)
-    assert len(voz_kobra.sacar_murmullo(mudo, SR)) == len(mudo)

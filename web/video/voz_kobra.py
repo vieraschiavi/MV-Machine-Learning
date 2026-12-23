@@ -15,7 +15,7 @@ versión de torch:
     uv venv --python 3.11 .venv-voz
     uv pip install --python .venv-voz/bin/python torch==2.6.0 torchaudio==2.6.0 \\
         --index-url https://download.pytorch.org/whl/cpu
-    uv pip install --python .venv-voz/bin/python "setuptools<81" chatterbox-tts
+    uv pip install --python .venv-voz/bin/python "setuptools<81" chatterbox-tts==0.1.7
 """
 from __future__ import annotations
 
@@ -46,6 +46,11 @@ INTENTOS = 4
 RITMO_MIN, RITMO_IDEAL, RITMO_MAX = 12.0, 15.0, 18.0
 MAX_CARACTERES = 200          # una frase entera suena mejor que partida en dos
 AIRE_ENTRE_TROZOS = 0.18
+
+# El modelo arma la voz de a fragmentos de 40 ms.
+FRAGMENTOS_POR_SEGUNDO = 25
+APAGADO_MAX = 0.4             # lo que tarda en apagarse la última palabra
+PAUSA_MAX = 0.5               # la pausa más larga adentro de una frase
 
 # Medir la señal en ventanas de 20 ms: suficiente para encontrar un silencio.
 VENTANA_S = 0.02
@@ -116,25 +121,25 @@ def toma_creible(segundos: float, texto: str) -> bool:
     return segundos <= esperado * 2.0 + 1.5
 
 
-def mejor_toma(texto: str, grabar, sr: int):
+def mejor_toma(texto: str, ensayar):
     """La primera toma con buen ritmo; si no hay, la que más se le acerque.
 
-    `grabar(intento)` devuelve el audio de cada intento: el modelo es azaroso y
-    la misma frase sale distinta con otra semilla.
+    `ensayar(intento)` devuelve cuánto va a durar y una función que la graba. El
+    modelo es azaroso y la misma frase sale distinta con otra semilla, pero lo
+    caro es grabar: se graba sólo la elegida.
     """
     tomas = []
     for intento in range(INTENTOS):
-        audio = grabar(intento)
-        segundos = len(audio) / sr
-        if not segundos or not toma_creible(segundos, texto):
+        segundos, grabar = ensayar(intento)
+        if segundos <= 0 or not toma_creible(segundos, texto):
             continue
         ritmo = len(texto) / segundos
         if RITMO_MIN <= ritmo <= RITMO_MAX:
-            return audio
-        tomas.append((abs(ritmo - RITMO_IDEAL), intento, audio))
+            return grabar()
+        tomas.append((abs(ritmo - RITMO_IDEAL), intento, grabar))
     if not tomas:
         raise RuntimeError(f"ninguna de {INTENTOS} tomas salió bien: {texto[:60]}…")
-    return min(tomas, key=lambda t: t[:2])[2]
+    return min(tomas, key=lambda t: t[:2])[2]()
 
 
 def _con_sonido(audio, sr: int):
@@ -146,27 +151,33 @@ def _con_sonido(audio, sr: int):
     return 20 * np.log10(rms + 1e-9) > UMBRAL_DB, paso
 
 
-def sacar_murmullo(audio, sr: int, hueco_s: float = 0.35, cola_max_s: float = 0.9):
-    """Corta el sonido suelto que el modelo a veces agrega al terminar.
+def cortar_al_terminar(audio, sr: int, fin: float):
+    """Deja la frase hasta donde termina de sonar su última palabra.
 
-    El patrón es siempre el mismo: la frase termina, hay un hueco, y viene un
-    sonido corto. Una frase de verdad no deja su última palabra tan lejos.
+    Cuando ya dijo todo, el modelo a veces sigue: medio segundo de murmullo o casi
+    dos de sílabas inventadas. `fin` es el segundo en que llegó al final del texto;
+    la palabra se apaga un instante después, en el primer silencio.
     """
+    sonido, paso = _con_sonido(audio, sr)
+    desde = int(fin / VENTANA_S)
+    hasta = min(len(sonido), desde + int(APAGADO_MAX / VENTANA_S))
+    while desde < hasta and sonido[desde]:
+        desde += 1
+    return audio[: desde * paso]
+
+
+def acortar_pausas(audio, sr: int):
+    """Ninguna pausa dentro de una frase dura más que `PAUSA_MAX`."""
     import numpy as np
 
     sonido, paso = _con_sonido(audio, sr)
-    indices = np.flatnonzero(sonido)
-    if not len(indices):
-        return audio
-    fin = inicio = int(indices[-1]) + 1
-    while inicio > 0 and sonido[inicio - 1]:
-        inicio -= 1
-    hueco = inicio
-    while hueco > 0 and not sonido[hueco - 1]:
-        hueco -= 1
-    es_cola = (fin - inicio) * VENTANA_S < cola_max_s
-    es_hueco = hueco > 0 and (inicio - hueco) * VENTANA_S >= hueco_s
-    return audio[: hueco * paso] if es_cola and es_hueco else audio
+    tope, seguidas = int(PAUSA_MAX / VENTANA_S), 0
+    quedan = []
+    for i, suena in enumerate(sonido):
+        seguidas = 0 if suena else seguidas + 1
+        if seguidas <= tope:
+            quedan.append(audio[i * paso: (i + 1) * paso])
+    return np.concatenate([*quedan, audio[len(sonido) * paso:]])
 
 
 def sacar_silencios(audio, sr: int):
@@ -231,15 +242,43 @@ def _motor(ffmpeg: str):
     return _modelo
 
 
-def _grabar(motor, texto: str, lang: str, semilla: int):
-    """Un trozo dicho una vez, sin murmullo ni aire en las puntas."""
-    import torch
+def _ensayar(motor, texto: str, lang: str, semilla: int):
+    """Decide cómo se dice la frase, sin generar el sonido todavía.
 
+    Es `generate()` de Chatterbox partido en sus dos mitades: la primera elige los
+    fragmentos de voz —y con eso ya se sabe cuánto dura—, la segunda los hace
+    sonar, y es la que más tarda.
+    """
+    import torch
+    from chatterbox.mtl_tts import drop_invalid_tokens, punc_norm
+
+    hp = motor.t3.hp
+    letras = motor.tokenizer.text_to_tokens(punc_norm(texto), language_id=lang)
+    letras = torch.nn.functional.pad(letras, (1, 0), value=hp.start_text_token)
+    letras = torch.nn.functional.pad(letras, (0, 1), value=hp.stop_text_token)
     torch.manual_seed(semilla)
-    onda = motor.generate(texto, language_id=lang, exaggeration=EXPRESION,
-                          cfg_weight=CFG, temperature=TEMPERATURA)
-    audio = onda.squeeze(0).cpu().numpy()
-    return sacar_silencios(sacar_murmullo(audio, motor.sr), motor.sr)
+    with torch.inference_mode():
+        voz = motor.t3.inference(
+            t3_cond=motor.conds.t3, text_tokens=torch.cat([letras, letras]),
+            max_new_tokens=1000, temperature=TEMPERATURA, cfg_weight=CFG,
+            repetition_penalty=2.0, min_p=0.05, top_p=1.0)
+    lectura = motor.t3.patched_model.alignment_stream_analyzer
+    if not lectura.complete:                     # se cortó antes de decir todo
+        return 0.0, None
+    fin = lectura.completed_at / FRAGMENTOS_POR_SEGUNDO
+    sobra = lectura.completed_at + round((APAGADO_MAX + 0.2) * FRAGMENTOS_POR_SEGUNDO)
+    voz = drop_invalid_tokens(voz[0][:sobra])
+
+    def grabar():
+        torch.manual_seed(semilla)
+        with torch.inference_mode():
+            onda, _ = motor.s3gen.inference(speech_tokens=voz, ref_dict=motor.conds.gen)
+        audio = motor.watermarker.apply_watermark(
+            onda.squeeze(0).cpu().numpy(), sample_rate=motor.sr)
+        frase = sacar_silencios(cortar_al_terminar(audio, motor.sr, fin), motor.sr)
+        return acortar_pausas(frase, motor.sr)
+
+    return fin, grabar
 
 
 def hablar(texto: str, destino: Path, lang: str, ffmpeg: str,
@@ -254,7 +293,7 @@ def hablar(texto: str, destino: Path, lang: str, ffmpeg: str,
     partes = []
     for trozo in partir(para_la_voz(texto, lang)):
         audio = mejor_toma(
-            trozo, lambda n, t=trozo: _grabar(motor, t, lang, semilla + n), sr)
+            trozo, lambda n, t=trozo: _ensayar(motor, t, lang, semilla + n))
         partes += [audio, aire]
     wav = destino.with_suffix(".wav")
     sf.write(wav, nivelar(np.concatenate(partes[:-1]), sr), sr)
