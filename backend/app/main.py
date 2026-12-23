@@ -29,6 +29,7 @@ from .api import (
     jobs,
     licenses,
     mercado,
+    pronostico,
     proyeccion,
     relacionamiento,
     workspaces,
@@ -68,7 +69,7 @@ app.add_middleware(
 for r in (datasets.router, connectors.router, etl.router, automl.router,
           ai.router, exports.router, jobs.router, workspaces.router, licenses.router,
           dashboards.router, ingenieria.router, bitacora.router, proyeccion.router,
-          mercado.router, relacionamiento.router):
+          mercado.router, relacionamiento.router, pronostico.router):
     app.include_router(r)
 
 
