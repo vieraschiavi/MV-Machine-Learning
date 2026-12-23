@@ -110,7 +110,7 @@ async function buildWorkspaceSelect() {
       return;
     }
     sel.value = api.workspaceName();
-    const input = el('input', { type: 'text', placeholder: 'equipo-a' });
+    const input = el('input', { type: 'text', placeholder: i18n.t('common.name_example') });
     const { modal } = await import('./ui.js');
     modal({
       title: i18n.t('workspace.new'),

@@ -2,7 +2,8 @@
 import * as api from '../api.js';
 import { withWorkspace } from '../api.js';
 import * as charts from '../charts.js';
-import { t, num, pct, dec } from '../i18n.js';
+import { lang as idioma, t, num, pct, dec } from '../i18n.js';
+import { traducir } from '../idioma_motor.js';
 import * as store from '../store.js';
 import * as audio from '../audio.js';
 import { el, clear, table, badge, note, emptyState, fail, toast, jobPanel, icon } from '../ui.js';
@@ -98,24 +99,32 @@ function filterBar(onApply) {
     el('div', { class: 'card-head' }, el('h3', { text: t('dash.filters') })), bar);
 }
 
+/** El título se arma acá y no con el del servidor, que viene en castellano. */
+function tituloDe(c) {
+  const armar = (clave, y = c.y) => t(`dash.${clave}`).replace('{y}', () => y).replace('{x}', () => c.x);
+  if (c.type === 'line') return armar('g_serie');
+  if (c.type === 'bars') return armar(c.y ? 'g_barras' : 'g_conteo');
+  return armar('g_distribucion', c.column);
+}
+
 function chartCard(c) {
   const data = c.data || [];
   if (!data.length) return null;
   if (c.type === 'line') {
     return charts.line([data.map((p, i) => [i, p.y ?? 0])], {
-      title: c.title, width: 520, height: 230,
+      title: tituloDe(c), width: 520, height: 230,
       fmtX: (v) => (data[Math.round(v)]?.x || '').slice(2, 7),
       fmtY: (v) => (Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(0)}M` : v.toFixed(0)),
     });
   }
   if (c.type === 'bars') {
     return charts.hbars(data.map((p) => ({ label: p.x, value: p.y ?? 0 })), {
-      title: c.title, width: 520, maxItems: 12,
+      title: tituloDe(c), width: 520, maxItems: 12,
       fmt: (v) => (Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : num(v, 0)),
     });
   }
   return charts.histogram(data.map((p) => ({ from: p.x, to: p.x, count: p.y })), {
-    title: c.title, width: 520, height: 190,
+    title: tituloDe(c), width: 520, height: 190,
   });
 }
 
@@ -148,12 +157,13 @@ function askPanel(datasetId) {
       // sucursales, la respuesta tiene que hablar de esas dos
       const r = await api.post('/api/ai/ask',
         { dataset_id: datasetId, question: q, lang, filters: activeFilters });
+      const respuesta = traducir(r.answer, idioma());
       clear(out);
       out.appendChild(el('div', { class: 'note accent' },
         el('div', { class: 'row row-tight mb-1' },
-          badge(`${t('dash.ask_engine')}: ${r.engine}`, 'accent')),
-        el('div', { text: r.answer })));
-      if (r.note) out.appendChild(note(r.note, 'warn'));
+          badge(`${t('dash.ask_engine')}: ${traducir(r.engine, idioma())}`, 'accent')),
+        el('div', { text: respuesta })));
+      if (r.note) out.appendChild(note(traducir(r.note, idioma()), 'warn'));
       if (r.rows?.length) {
         out.appendChild(table(r.columns.map((c) => ({ key: c, label: c })), r.rows,
           { compact: true, maxHeight: '260px' }));
@@ -161,7 +171,7 @@ function askPanel(datasetId) {
       out.appendChild(el('details', { class: 'mt-1' },
         el('summary', { class: 'small muted', style: 'cursor:pointer', text: t('dash.ask_sql') }),
         el('pre', { class: 'code mt-1', text: r.sql })));
-      audio.speak(r.answer);
+      audio.speak(respuesta);
     } catch (err) {
       clear(out).appendChild(note(err.message, err.status === 422 ? 'warn' : 'bad'));
     } finally { send.disabled = false; }
@@ -256,7 +266,7 @@ export default {
         if (spec.notes?.length) {
           body.appendChild(el('div', { class: 'card' },
             el('div', { class: 'card-head' }, el('h3', { text: t('dash.notes') })),
-            ...spec.notes.map((n) => el('p', { class: 'small muted', text: n }))));
+            ...spec.notes.map((n) => el('p', { class: 'small muted', text: traducir(n, idioma()) }))));
         }
         body.appendChild(askPanel(s.datasetId));
       } catch (err) { clear(body); fail(err); }

@@ -2,9 +2,10 @@
  * El formulario del pronóstico mensual. Llega con lo sugerido por el servidor ya
  * puesto: apretar el botón alcanza. No calcula nada; arma la configuración.
  */
-import { t } from '../../i18n.js';
+import { lang, t } from '../../i18n.js';
 import { el, clear, icon } from '../../ui.js';
 import { agregacionAl } from './cuentas.js';
+import { traducir } from '../../idioma_motor.js';
 import { con, esMes, mes, mesLargo, nMeses, queSeProyecta, segmento, sumarMeses } from './comun.js';
 
 const PROFUNDIDADES = ['rapida', 'normal', 'profunda'];
@@ -88,7 +89,7 @@ function hastaCuando(c, cfg) {
   const lectura = el('div', { class: 'hint' });
   const fichas = h.opciones.map((o) => {
     const b = el('button', { type: 'button', class: 'pron-opcion',
-      text: conFecha ? o.etiqueta : nMeses(o.meses), onClick: () => poner(o.meses) });
+      text: conFecha ? traducir(o.etiqueta, lang()) : nMeses(o.meses), onClick: () => poner(o.meses) });
     return [o.meses, b];
   });
   botones.append(...fichas.map(([, b]) => b));

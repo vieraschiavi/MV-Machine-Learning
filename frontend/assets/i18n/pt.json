@@ -73,7 +73,10 @@
     "status": "status",
     "detail": "detalhe",
     "total": "total",
-    "average": "média"
+    "average": "média",
+    "metric": "Métrica",
+    "job_error": "O trabalho terminou com um erro",
+    "name_example": "equipe-a"
   },
   "topbar": {
     "language": "Idioma",
@@ -179,7 +182,8 @@
     "extract_selected_hint": "Marque várias tabelas para trazê-las de uma vez: fica um dataset por tabela.",
     "source_aas": "Analysis Services",
     "aas_query": "Consulta DAX",
-    "aas_query_hint": "Somente leitura: aceita EVALUATE (ou DEFINE … EVALUATE). Clique numa tabela para consultá-la inteira, ou marque várias e extraia juntas."
+    "aas_query_hint": "Somente leitura: aceita EVALUATE (ou DEFINE … EVALUATE). Clique numa tabela para consultá-la inteira, ou marque várias e extraia juntas.",
+    "extract_default": "Extração SQL"
   },
   "explore": {
     "title": "Exploração",
@@ -211,7 +215,10 @@
     "duplicate_rows": "Grupos de linhas duplicadas",
     "no_correlations": "São necessárias ao menos duas colunas numéricas.",
     "strongest_pairs": "Relações mais fortes",
-    "run_query": "Executar consulta"
+    "run_query": "Executar consulta",
+    "flag_constant": "constante",
+    "flag_identifier": "identificador",
+    "sql_scope": "{t} é o dataset selecionado. Só são aceitos SELECT e WITH."
   },
   "etl": {
     "title": "ETL",
@@ -249,7 +256,8 @@
     "opt_group_rare": "Agrupar categorias raras",
     "opt_clip_outliers": "Limitar valores atípicos",
     "opt_drop_duplicates": "Remover linhas duplicadas",
-    "opt_leakage": "Auditar vazamento de informação"
+    "opt_leakage": "Auditar vazamento de informação",
+    "columns_dropped": "Descartadas"
   },
   "ing": {
     "title": "Engenharia de dados",
@@ -311,7 +319,9 @@
     "contract_ddl": "DDL de criação",
     "contract_checks": "Verificações",
     "contract_checks_note": "Cada uma devolve zero quando está tudo bem: dá para encadeá-las num job agendado sem ler uma por uma.",
-    "contract_dbt": "Modelo dbt"
+    "contract_dbt": "Modelo dbt",
+    "confidence_alta": "alta",
+    "confidence_media": "média"
   },
   "model": {
     "title": "Modelagem",
@@ -351,7 +361,13 @@
     "families": "Famílias de modelos",
     "families_auto": "Seleção automática por prioridade",
     "families_hint": "Sem seleção, competem as melhores famílias disponíveis para o tamanho do dataset. O catálogo é extensível: cada família é um arquivo em backend/app/core/zoo.",
-    "ai_fallback": "O provedor de IA não respondeu. A coluna foi identificada mesmo assim, por correspondência com os nomes do dataset."
+    "ai_fallback": "O provedor de IA não respondeu. A coluna foi identificada mesmo assim, por correspondência com os nomes do dataset.",
+    "classes": "Classes",
+    "minority_class": "Classe minoritária",
+    "imbalance_note": "Desbalanceamento forte: a acurácia simples deixa de ser informativa. Priorizam-se PR-AUC e recall.",
+    "skewness": "Assimetria",
+    "strength": "Força",
+    "skew_note": "Alvo assimétrico: é modelado em logaritmo e o viés de escala é corrigido com o fator de smearing de Duan, para que o total previsto feche com o real."
   },
   "results": {
     "title": "Resultados",
@@ -413,7 +429,18 @@
     "drift_level_falta": "Falta",
     "drift_level_no_aplica": "Não se aplica",
     "drift_level_insuficiente": "Poucas linhas",
-    "drift_variable": "Variável"
+    "drift_variable": "Variável",
+    "target_transform": "Transformação do alvo",
+    "log_transform": "logarítmica",
+    "settings_tried": "Configurações",
+    "class": "Classe",
+    "precision": "Precisão",
+    "split_estratificada": "estratificada",
+    "split_temporal": "temporal",
+    "threshold": "Limiar",
+    "total_real": "Total real",
+    "total_predicted": "Total previsto",
+    "total_gap": "Desvio do total"
   },
   "ai": {
     "title": "Motor de IA",
@@ -440,7 +467,8 @@
     "use1": "Traduzir o objetivo escrito em linguagem natural para a coluna do dataset.",
     "use2": "Dar uma segunda opinião sobre o plano de ETL antes de executá-lo.",
     "use3": "Redigir a leitura executiva do resultado no idioma escolhido.",
-    "no_provider": "Nenhum provedor configurado. Sem IA a plataforma continua completa: só falta a interpretação em linguagem natural."
+    "no_provider": "Nenhum provedor configurado. Sem IA a plataforma continua completa: só falta a interpretação em linguagem natural.",
+    "from_env": "Lida de uma variável de ambiente do sistema."
   },
   "export": {
     "title": "Exportação",
@@ -460,7 +488,11 @@
     "separator": "Separador",
     "decimal": "Decimal",
     "encoding": "Codificação",
-    "no_files": "Você ainda não gerou nenhum arquivo."
+    "no_files": "Você ainda não gerou nenhum arquivo.",
+    "semicolon": "ponto e vírgula",
+    "comma": "vírgula",
+    "point": "ponto",
+    "tab": "tabulação"
   },
   "job": {
     "pending": "Na fila",
@@ -518,6 +550,10 @@
     "export_xlsx": "Exportar Excel",
     "filters": "Filtros",
     "from": "De",
+    "g_barras": "{y} por {x}",
+    "g_conteo": "Registros por {x}",
+    "g_distribucion": "Distribuição de {y}",
+    "g_serie": "{y} por mês",
     "generate": "Gerar painel",
     "kpis": "Indicadores",
     "lead": "KPIs, filtros e gráficos deduzidos automaticamente do dataset. Tudo o que você vê pode ser exportado com os filtros aplicados.",

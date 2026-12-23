@@ -1,7 +1,7 @@
 # Los videos del sitio, en tres idiomas
 
-Seis archivos: `recorrido` y `tablero`, cada uno en castellano, inglés y
-portugués, con **narración e imagen en el mismo idioma** y subtítulos propios.
+Tres videos —`recorrido`, `proyeccion` y `tablero`—, cada uno en castellano,
+inglés y portugués, con **narración e imagen en el mismo idioma** y subtítulos propios.
 Todo se regenera con comandos; no hay ningún paso a mano.
 
 ## La cadena
@@ -30,10 +30,23 @@ MV_API_TOKEN=tok-video ./scripts/run.sh
 # 2. después de tocar cualquier texto de guiones.js
 python web/video/cronometrar.py
 
-# 3. filmar (dos videos × tres idiomas)
+# 3. filmar (tres videos × tres idiomas)
 MV_API_TOKEN=tok-video node scripts/grabar_video.cjs recorrido es
-MV_API_TOKEN=tok-video node scripts/grabar_video.cjs tablero en
+MV_API_TOKEN=tok-video node scripts/grabar_video.cjs proyeccion en
+
+# 4. con los tres videos de un idioma filmados: las tapas y las pantallas de la página
+MV_API_TOKEN=tok-video node scripts/capturas_sitio.cjs es
 ```
+
+**Un servidor por idioma, y una sola grabación por servidor a la vez.** El dataset
+activo lo guarda el servidor: dos grabaciones contra el mismo se lo cambian una a
+la otra, y el video sale con los datos equivocados sin que nada falle.
+
+**Al volver a filmar hay que subir la versión.** Vercel sirve `/video/` con caché
+de un año, así que quien ya vino al sitio seguiría viendo el video viejo. El
+número está en `web/sitio.js` (`VERSION_VIDEO`) y en los `?v=` de
+`web/index.html`; una prueba revisa que coincidan. Si cambió la duración, también
+la tabla `DURACION`.
 
 `generar_voz.py` sirve para volver a montar la voz sobre un video ya filmado sin
 regrabar la imagen. `recuperar_voz.py` rescata la narración de un video anterior
@@ -41,7 +54,7 @@ cuando no se puede sintetizar.
 
 ## Por qué el audio y la imagen van juntos
 
-Cuatro cosas los desincronizaban, y las cuatro están resueltas en el código:
+Varias cosas los desincronizaban, y están resueltas en el código:
 
 **Los tiempos estaban escritos a ojo.** Cuánto dura una frase depende del
 idioma, de la voz y de dónde respira el sintetizador; adivinarlo deja a la voz
@@ -64,6 +77,12 @@ visitan antes de arrancar el reloj, en el tramo que después se recorta.
 escena terminara. Ahora cada una arranca en su segundo exacto y lo que tarde es
 problema de ella: manda el guion, no lo que tarde la aplicación.
 
+**La proyección se calcula en cámara, acelerada.** El programa tarda unos veinte
+segundos en probar los métodos y la frase dura seis. Es la única escena que el
+grabador espera hasta el final: filma el cálculo entero, corre el reloj del guion
+lo que sobró y acelera ese pedazo al montar. Se ve el avance de verdad, no un
+corte. La página lo avisa: lo único editado son las esperas.
+
 **Las escenas se agarran del contenido, no de una cantidad de píxeles.** Bajar
 «420 píxeles» deja la pantalla donde el alto del momento la deje: la voz decía
 «las notas escritas a mano» sobre la tarjeta del importe adeudado. Ahora cada
@@ -81,6 +100,14 @@ adelanto, la frase que todavía se escuchaba terminaba sobre la pantalla
 siguiente. Con todo precalentado alcanza con uno.
 
 ## Otras decisiones que no son obvias
+
+**Se ve el puntero.** Playwright no filma el mouse: los clics parecían ocurrir
+solos. El grabador dibuja uno que sigue al movimiento real y marca cada clic con
+un anillo.
+
+**Los números del video son los de la portada.** El video de Proyecciones y el
+gráfico de `web/index.html` salen del mismo archivo, `ventas_mensuales.csv`
+(sintético), a 60 meses. El del sitio lo escribe `scripts/datos_sitio.py`.
 
 **El dataset del video también habla el idioma del video.** Un KPI se llama como
 la columna de la que sale, así que filmando el archivo en castellano el video en

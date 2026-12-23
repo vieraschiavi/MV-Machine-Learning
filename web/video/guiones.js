@@ -88,6 +88,10 @@ window.NARRACION = {
       {
         "t": 103.1,
         "text": "Todo baja a Excel, listo para usar."
+      },
+      {
+        "t": 106.9,
+        "text": "Y si tus datos tienen fecha, también proyecta lo que viene, con su margen."
       }
     ],
     "en": [
@@ -166,6 +170,10 @@ window.NARRACION = {
       {
         "t": 109.2,
         "text": "Everything goes down to Excel, ready to use."
+      },
+      {
+        "t": 113.5,
+        "text": "And if your data has dates, it also projects what comes next, with its margin."
       }
     ],
     "pt": [
@@ -244,6 +252,10 @@ window.NARRACION = {
       {
         "t": 110.4,
         "text": "Tudo baixa para Excel, pronto para usar."
+      },
+      {
+        "t": 114.7,
+        "text": "E se os seus dados têm data, ela também projeta o que vem pela frente, com a sua margem."
       }
     ]
   },
@@ -336,6 +348,170 @@ window.NARRACION = {
       {
         "t": 49.6,
         "text": "E dá para perguntar em linguagem comum. Traduz a pergunta para SQL, executa de verdade sobre os dados e responde com o resultado real, não de memória."
+      }
+    ]
+  },
+  "proyeccion": {
+    "es": [
+      {
+        "t": 0.6,
+        "text": "Ahora mirá para adelante: cuánto podés vender el año que viene, y cuánto creerle a ese número."
+      },
+      {
+        "t": 7.1,
+        "text": "Elegís qué proyectar. Acá, las ventas de cada mes, abiertas por país."
+      },
+      {
+        "t": 14.1,
+        "text": "Y hasta cuándo: de uno a cinco años."
+      },
+      {
+        "t": 18.1,
+        "text": "Con un clic, prueba distintos métodos sobre tus datos."
+      },
+      {
+        "t": 22.7,
+        "text": "Vuelve a varios momentos del pasado, proyecta sin ver lo que vino después, y se pone nota."
+      },
+      {
+        "t": 29.1,
+        "text": "Primero, la respuesta: para qué sirve, cuánto viene, y cuánto erró en meses que no había visto."
+      },
+      {
+        "t": 36.1,
+        "text": "En azul, lo que pasó. En naranja, lo que viene, con el margen de cuánto puede moverse."
+      },
+      {
+        "t": 43.5,
+        "text": "Mes a mes, lo que pasó al lado de lo que habría proyectado."
+      },
+      {
+        "t": 48.2,
+        "text": "Te muestra todos los métodos que compitieron, y cuánto erró cada uno."
+      },
+      {
+        "t": 53.2,
+        "text": "Qué empuja el número para arriba, y qué lo tira para abajo."
+      },
+      {
+        "t": 57.9,
+        "text": "La misma proyección, abierta por país."
+      },
+      {
+        "t": 61.9,
+        "text": "Y si los datos no dan para proyectar, también te lo dice."
+      },
+      {
+        "t": 66.7,
+        "text": "Todo baja a Excel, con sus gráficos, listo para la reunión."
+      }
+    ],
+    "en": [
+      {
+        "t": 0.6,
+        "text": "Now look ahead: how much you could sell next year, and how far to trust that number."
+      },
+      {
+        "t": 6.5,
+        "text": "You choose what to project. Here, monthly sales, broken down by country."
+      },
+      {
+        "t": 13.5,
+        "text": "And how far: from one year to five."
+      },
+      {
+        "t": 17.4,
+        "text": "With one click, it tries different methods on your data."
+      },
+      {
+        "t": 21.9,
+        "text": "It goes back to several points in the past, projects without seeing what came next, and grades itself."
+      },
+      {
+        "t": 28.9,
+        "text": "First, the answer: what it is good for, how much is coming, and how far off it was on months it had not seen."
+      },
+      {
+        "t": 36.2,
+        "text": "In blue, what happened. In orange, what is coming, with the margin it can move within."
+      },
+      {
+        "t": 43.8,
+        "text": "Month by month, what happened next to what it would have projected."
+      },
+      {
+        "t": 48.7,
+        "text": "It shows every method that competed, and how far off each one was."
+      },
+      {
+        "t": 54.0,
+        "text": "What pushes the number up, and what pulls it down."
+      },
+      {
+        "t": 58.3,
+        "text": "The same projection, broken down by country."
+      },
+      {
+        "t": 62.7,
+        "text": "And if the data is not enough to project, it tells you that too."
+      },
+      {
+        "t": 67.8,
+        "text": "Everything goes down to Excel, charts included, ready for the meeting."
+      }
+    ],
+    "pt": [
+      {
+        "t": 0.6,
+        "text": "Agora olhe para a frente: quanto você pode vender no ano que vem, e o quanto confiar nesse número."
+      },
+      {
+        "t": 7.9,
+        "text": "Você escolhe o que projetar. Aqui, as vendas de cada mês, abertas por país."
+      },
+      {
+        "t": 15.5,
+        "text": "E até quando: de um a cinco anos."
+      },
+      {
+        "t": 19.5,
+        "text": "Com um clique, ele testa métodos diferentes sobre os seus dados."
+      },
+      {
+        "t": 24.8,
+        "text": "Ele volta a vários momentos do passado, projeta sem ver o que veio depois, e se dá uma nota."
+      },
+      {
+        "t": 32.1,
+        "text": "Primeiro, a resposta: para que serve, quanto vem, e quanto errou em meses que não tinha visto."
+      },
+      {
+        "t": 39.7,
+        "text": "Em azul, o que aconteceu. Em laranja, o que vem, com a margem de quanto pode variar."
+      },
+      {
+        "t": 47.8,
+        "text": "Mês a mês, o que aconteceu ao lado do que ele teria projetado."
+      },
+      {
+        "t": 53.3,
+        "text": "Mostra todos os métodos que competiram, e quanto errou cada um."
+      },
+      {
+        "t": 58.8,
+        "text": "O que empurra o número para cima, e o que puxa para baixo."
+      },
+      {
+        "t": 64.0,
+        "text": "A mesma projeção, aberta por país."
+      },
+      {
+        "t": 68.2,
+        "text": "E se os dados não bastam para projetar, ele também avisa."
+      },
+      {
+        "t": 73.4,
+        "text": "Tudo baixa para Excel, com os gráficos, pronto para a reunião."
       }
     ]
   }

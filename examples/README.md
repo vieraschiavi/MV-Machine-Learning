@@ -8,6 +8,7 @@ sin ninguna cifra verdadera. Sirven para recorrer la plataforma completa.
 | `colocaciones_y_tasas.xlsx` | Serie mensual con el monto escrito como texto con puntos de miles (`391.311.281`): el ETL debe convertirlo sin corromperlo | `Tasa_Pct` (regresión) con `Periodo` como columna temporal |
 | `cobranzas_panel.xlsx` | Panel mensual por **tramo de atraso** (`0-30`, `31-60`, …) y tipo de cliente, con 23 columnas; varias son componentes contables del total, así que la **auditoría de fuga** tiene trabajo de verdad | `TotalCobrado` (regresión, objetivo sesgado → smearing) |
 | `gestiones_con_texto.csv` | Columna `NotaGestor` de texto libre: se vectoriza con TF-IDF y compite junto a las variables numéricas | `Pago30d` (clasificación binaria) |
+| `ventas_mensuales.csv` | Ventas de 95 meses en cuatro países, con precio promedio y publicidad: la pantalla de **Proyecciones** de 12 a 60 meses, abierta por país | `Ventas` por `Fecha` |
 
 `gestiones_con_texto.csv` lo produce [`generar_gestiones.py`](generar_gestiones.py),
 que está acá para que se pueda auditar cómo se armó. La señal vive donde
@@ -25,11 +26,16 @@ cuatrocientos— y agrupado por tramos de atraso en vez de estados internos:
 así se lee sin conocer la nomenclatura de ninguna empresa y el gráfico queda
 ordenado solo, de `0-30` a `+360`.
 
+Las ventas las produce [`generar_ventas.py`](generar_ventas.py): tendencia,
+estacionalidad y ruido por país, con una semilla fijada antes de mirar el
+resultado. Son las que se ven en el video de Proyecciones y en el gráfico de la
+portada del sitio ([`datos_sitio.py`](../scripts/datos_sitio.py)).
+
 ## Los mismos datos en inglés y en portugués
 
 [`traducir.py`](traducir.py) escribe `gestiones_con_texto-en.csv`,
-`gestiones_con_texto-pt.csv`, `cobranzas_panel-en.xlsx` y
-`cobranzas_panel-pt.xlsx`. Existen por los videos del sitio: un KPI se llama
+`gestiones_con_texto-pt.csv`, `cobranzas_panel-en.xlsx`,
+`cobranzas_panel-pt.xlsx` y las dos versiones de `ventas_mensuales`. Existen por los videos del sitio: un KPI se llama
 como la columna de la que sale, así que el video en inglés mostraba
 `MontoACobrarVencido` mientras la voz hablaba en inglés — media pantalla
 traducida no se lee como un producto internacional, se lee como una traducción

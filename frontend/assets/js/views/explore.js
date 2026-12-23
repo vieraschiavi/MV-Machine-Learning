@@ -1,7 +1,8 @@
 /** Exploración: perfil por columna, calidad, correlaciones y consulta libre. */
 import * as api from '../api.js';
 import * as charts from '../charts.js';
-import { t, num, pct, dec, bytes } from '../i18n.js';
+import { lang, t, num, pct, dec, bytes } from '../i18n.js';
+import { traducir } from '../idioma_motor.js';
 import * as store from '../store.js';
 import { el, clear, table, badge, note, emptyState, fail, toast, severityKind, icon } from '../ui.js';
 
@@ -43,7 +44,7 @@ function qualityPanel(prof) {
     box.appendChild(table([
       { key: 'severity', label: t('common.status'), render: (v) => badge(t(`explore.severity_${v}`), severityKind(v)) },
       { key: 'column', label: t('common.column'), mono: true },
-      { key: 'detail', label: t('common.detail') },
+      { key: 'detail', label: t('common.detail'), render: (v) => traducir(v, lang()) },
     ], q.issues, { maxHeight: '480px' }));
   }
   return box;
@@ -54,8 +55,8 @@ function columnCard(c) {
   const body = el('div', {});
   body.appendChild(el('div', { class: 'row row-tight mb-1' },
     badge(t(`explore.kind_${c.kind}`), c.kind === 'numeric' ? 'accent' : ''),
-    c.constant ? badge('constante', 'bad') : null,
-    c.unique_key ? badge('identificador', 'warn') : null));
+    c.constant ? badge(t('explore.flag_constant'), 'bad') : null,
+    c.unique_key ? badge(t('explore.flag_identifier'), 'warn') : null));
   const kv = el('dl', { class: 'kv small' });
   const add = (k, v) => { kv.appendChild(el('dt', { text: k })); kv.appendChild(el('dd', { text: v })); };
   add(t('explore.nulls'), `${num(c.nulls)} (${pct(c.null_pct, 1, true)})`);
@@ -109,7 +110,7 @@ function sqlPanel(datasetId) {
   return el('div', {},
     el('div', { class: 'field' },
       el('label', { text: t('explore.sql') }), box,
-      el('div', { class: 'hint', text: '{t} apunta al dataset seleccionado. Sólo SELECT y WITH.' })),
+      el('div', { class: 'hint', text: t('explore.sql_scope') })),
     btn, out);
 }
 

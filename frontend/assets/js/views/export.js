@@ -87,9 +87,9 @@ export default {
       dsSel2.value = dsSel.value;
     };
     dsSel2.onchange = () => { store.elegirDataset(dsSel2.value); dsSel.value = dsSel2.value; };
-    const sep = el('select', {}, ...[[';', 'punto y coma ;'], [',', 'coma ,'], ['\t', 'tabulación']]
+    const sep = el('select', {}, ...[[';', `${t('export.semicolon')} ;`], [',', `${t('export.comma')} ,`], ['\t', t('export.tab')]]
       .map(([v, l]) => el('option', { value: v, text: l })));
-    const dec2 = el('select', {}, ...[[',', 'coma ,'], ['.', 'punto .']]
+    const dec2 = el('select', {}, ...[[',', `${t('export.comma')} ,`], ['.', `${t('export.point')} .`]]
       .map(([v, l]) => el('option', { value: v, text: l })));
     const enc = el('select', {}, ...['utf-8-sig', 'utf-8', 'latin-1']
       .map((v) => el('option', { value: v, text: v })));

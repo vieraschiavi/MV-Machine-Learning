@@ -1,6 +1,7 @@
 /** Vista de ETL: proponer el plan, revisarlo, auditar fuga y ejecutarlo. */
 import * as api from '../api.js';
-import { t, num, dec } from '../i18n.js';
+import { lang, t, num, dec } from '../i18n.js';
+import { traducir } from '../idioma_motor.js';
 import * as store from '../store.js';
 import * as audio from '../audio.js';
 import { el, clear, table, badge, note, emptyState, fail, toast, jobPanel, icon } from '../ui.js';
@@ -50,7 +51,7 @@ function stepsCard(plan, rerender) {
       el('div', {},
         el('div', { class: 'step-op', text: s.op }),
         s.column ? el('div', { class: 'step-col mono', text: s.column }) : null),
-      el('div', { class: 'step-reason', text: s.reason })));
+      el('div', { class: 'step-reason', text: traducir(s.reason, lang()) })));
   });
   return el('div', { class: 'card' },
     el('div', { class: 'card-head' },
@@ -72,9 +73,9 @@ function leakageCard(findings) {
       { key: 'column', label: t('common.column'), mono: true },
       { key: 'blocked', label: t('common.status'),
         render: (v) => badge(v ? t('etl.blocked') : t('etl.review'), v ? 'bad' : 'warn') },
-      { key: 'metric', label: 'Métrica' },
+      { key: 'metric', label: t('common.metric') },
       { key: 'value', label: t('common.value'), align: 'right', format: (v) => dec(v, 4) },
-      { key: 'detail', label: t('common.detail') },
+      { key: 'detail', label: t('common.detail'), render: (v) => traducir(v, lang()) },
     ], findings));
 }
 
@@ -144,7 +145,7 @@ export default {
         el('div', { class: 'stat' },
           el('div', { class: 'stat-label', text: t('common.columns') }),
           el('div', { class: 'stat-value', text: num(plan.summary.columns_in) }),
-          el('div', { class: 'stat-sub', text: `${plan.summary.columns_dropped} descartadas` })),
+          el('div', { class: 'stat-sub', text: `${t('etl.columns_dropped')}: ${plan.summary.columns_dropped}` })),
         el('div', { class: 'stat' },
           el('div', { class: 'stat-label', text: t('common.rows') }),
           el('div', { class: 'stat-value', text: num(plan.summary.rows_in) })),

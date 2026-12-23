@@ -1,5 +1,7 @@
 /** Cliente HTTP de la API. Todo error del servidor llega acá con mensaje legible. */
 
+import { t } from './i18n.js';
+
 /** Clave de acceso en modo servidor. Se guarda en `sessionStorage` y no en
  * `localStorage` a propósito: en una laptop laboral —prestada, compartida, con
  * perfil administrado— la credencial del servidor de un cliente no puede
@@ -126,7 +128,7 @@ export function followJob(jobId, { onProgress } = {}) {
       if (onProgress) onProgress(job);
       if (job.status === 'terminado') finish(resolve, job.result);
       else if (job.status === 'error') {
-        finish(reject, new ApiError(job.error?.message || 'Error en el trabajo', 500, job.error));
+        finish(reject, new ApiError(job.error?.message || t('common.job_error'), 500, job.error));
       } else if (job.status === 'cancelado') {
         finish(reject, new ApiError('CANCELLED', 499, job));
       }

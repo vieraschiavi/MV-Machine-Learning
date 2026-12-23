@@ -8,13 +8,14 @@
 import * as api from '../../api.js';
 import * as store from '../../store.js';
 import * as audio from '../../audio.js';
-import { t, when } from '../../i18n.js';
+import { lang, t, when } from '../../i18n.js';
 import { el, clear, confirmDialog, emptyState, fail, icon, jobPanel, note, toast } from '../../ui.js';
 import { con, esNum, formatoDe, globo, porcentaje, sello } from './comun.js';
 import { campo, campos, configuracionPara, lista, pedido, resumen } from './formulario.js';
 import { modeloSemantico, sinDatos } from './semantico.js';
 import { anioYFuturo, indicadores, realContraProyectado, veredicto } from './paneles.js';
 import { avisos, porQueEsteModelo, queMueve, segmentos } from './paneles_modelo.js';
+import { avanceEn, enIdioma } from '../../idioma_motor.js';
 
 const estado = { workspace: null, cfg: null, id: null, resultado: null, trabajo: null, vista: 'corto', turno: 0 };
 let vista = null;                              // los nodos de la última vez que se dibujó
@@ -45,7 +46,7 @@ export function tablero(r, id) {
 function mostrar(id, r) {
   Object.assign(estado, { id, resultado: r });
   globo.ocultar();
-  clear(vista.salida).append(tablero(r, id));
+  clear(vista.salida).append(tablero(enIdioma(r, lang()), id));
   vista.salida.classList.remove('pron-viejo');
 }
 
@@ -103,7 +104,7 @@ async function proyectar() {
   vista.formulario.open = false;                 // el avance queda a la vista, no debajo del formulario
   mostrarTrabajo();
   try {
-    const { id } = await api.runJob('/api/pronostico', pedido(cfg), (j) => panel.update(j));
+    const { id } = await api.runJob('/api/pronostico', pedido(cfg), (j) => panel.update(avanceEn(j, lang())));
     const r = await api.get(`/api/pronostico/${encodeURIComponent(id)}`);
     if (workspace !== estado.workspace) return;            // cambió de workspace: ya no es de acá
     audio.beep('done');

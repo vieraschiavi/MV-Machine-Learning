@@ -368,19 +368,22 @@ en el repositorio.
 ### 13. Web de venta
 
 `web/` es el sitio estático de venta que se publica en Vercel, en **castellano,
-portugués e inglés**, con el mismo sistema de diseño que el sitio de MV Kobra
-AI. Tiene la sección de video con grabaciones del programa real (`web/video/`),
-el producto, el método de validación, los planes con interruptor **mensual /
-anual** (Demo US$0 · Profesional US$39/mes · Empresa US$129/mes, con
-equivalencia en pesos uruguayos), la descarga del instalador y las preguntas
-frecuentes.
+portugués e inglés**. La portada muestra una **proyección real del motor** sobre
+ventas sintéticas, con el plazo a elección; siguen la pantalla de Proyecciones y
+su comparación con 160 series públicas, tres videos del programa andando
+(`web/video/`, cómo se filman en [`docs/VIDEOS.md`](docs/VIDEOS.md)), el producto
+con capturas reales, el método, los planes con interruptor **mensual / anual**
+(Demo US$0 · Profesional US$39/mes · Empresa US$129/mes, con equivalencia en
+pesos uruguayos), el pedido de demo y las preguntas frecuentes.
+
+No tiene build: `index.html` trae el español y `textos.js` las traducciones y los
+precios; `sitio.js` es el comportamiento, `grafico.js` el gráfico y
+`datos-proyeccion.js` sus números, que escribe `python scripts/datos_sitio.py`.
 
 El despliegue va por git: `vercel.json` en la raíz apunta a `web/` como
-directorio de salida, así que cada push a `main` publica el sitio. Los dos
-valores a completar cuando estén disponibles son `mercadoPagoMensual` y
-`mercadoPagoAnual` del bloque `CONFIG` de `web/index.html`: hasta que tengan el
-link de cobro, el botón de compra abre un correo con el plan y el ciclo
-elegidos en el idioma activo.
+directorio de salida, así que cada push a `main` publica el sitio. El cobro lo
+arma `api/crear-pago`; si no está configurado, el botón de compra abre un correo
+con el plan y el ciclo elegidos.
 
 ---
 
@@ -395,7 +398,7 @@ backend/app/
   core/              storage, profiling, etl, features, automl, explain,
                      metrics, registry, connectors, exporter, ai, jobs,
                      dashboards, ask, licensing, security, deriva, zoo/
-  tests/             615 pruebas
+  tests/             más de 1.200 pruebas
 frontend/
   index.html         una página, sin build
   assets/css/        sistema de diseño con tema claro y oscuro
@@ -411,8 +414,12 @@ desktop/
   backend_entry.py   entrada PyInstaller · mv-backend.spec
   electron-builder.yml  instalador NSIS con elección de carpeta e íconos
 web/
-  index.html         sitio de venta en tres idiomas (Vercel)
-  video/             grabaciones del programa real
+  index.html         sitio de venta en tres idiomas (Vercel), sin build
+  sitio.css · sitio.js · textos.js   diseño, comportamiento y traducciones
+  grafico.js · datos-proyeccion.js   el gráfico de la portada y sus números
+  capturas/          pantallas del programa por idioma
+  fuentes/           tipografía servida desde el mismo sitio
+  video/             grabaciones del programa real, con narración y subtítulos
 ```
 
 ---
@@ -421,7 +428,7 @@ web/
 
 ```bash
 pip install pytest
-pytest                       # 615 pruebas
+pytest                       # más de 1.200 pruebas
 ruff check backend           # lint
 ```
 

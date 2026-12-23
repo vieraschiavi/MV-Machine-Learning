@@ -49,7 +49,7 @@ ENGINES: dict[str, dict[str, Any]] = {
     "sqlite": {"label": "SQLite", "driver": "sqlite", "port": None},
     "duckdb": {"label": "DuckDB", "driver": "duckdb", "port": None},
     "aas": {"label": "Azure Analysis Services / Power BI (MDW)", "driver": None, "port": None},
-    "custom": {"label": "URL de SQLAlchemy", "driver": None, "port": None},
+    "custom": {"label": "SQLAlchemy (URL)", "driver": None, "port": None},
 }
 # Analysis Services no es SQL: va por DAX con el conector de la suite (``conector_aas``).
 AAS = "aas"

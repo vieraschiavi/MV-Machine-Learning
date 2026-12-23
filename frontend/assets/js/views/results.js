@@ -1,7 +1,8 @@
 /** Resultados: métricas del holdout, comparativa, variables y diagnóstico. */
 import * as api from '../api.js';
 import * as charts from '../charts.js';
-import { t, num, pct, dec, when } from '../i18n.js';
+import { lang, t, num, pct, dec, when } from '../i18n.js';
+import { traducir } from '../idioma_motor.js';
 import * as store from '../store.js';
 import * as audio from '../audio.js';
 import { el, clear, table, badge, note, emptyState, fail, toast, metricValue, severityKind,
@@ -25,7 +26,7 @@ function championCard(r) {
       el('div', { class: `stat ${kind}` },
         el('div', { class: 'stat-label', text: `${r.metric} · ${t('results.holdout_window')}` }),
         el('div', { class: 'stat-value', text: metricValue(r.metric, primary) }),
-        el('div', { class: 'stat-sub', text: r.metric_info.explanation })),
+        el('div', { class: 'stat-sub', text: traducir(r.metric_info.explanation, lang()) })),
       el('div', { class: 'stat' },
         el('div', { class: 'stat-label', text: t('results.selection_window') }),
         el('div', { class: 'stat-value', text: metricValue(r.metric, ch.selection[r.metric]) })),
@@ -36,9 +37,9 @@ function championCard(r) {
         el('div', { class: 'stat-label', text: t('common.rows') }),
         el('div', { class: 'stat-value', text: num(r.rows_used) }),
         el('div', { class: 'stat-sub',
-          text: `${r.split.train} / ${r.split.selection} / ${r.split.holdout} · ${r.split.mode}` }))),
+          text: `${r.split.train} / ${r.split.selection} / ${r.split.holdout} · ${t(`results.split_${r.split.mode}`)}` }))),
     el('div', { class: 'mt-2' },
-      ...r.verdict.notes.map((n) => note(n.text, severityKind(n.level)))));
+      ...r.verdict.notes.map((n) => note(traducir(n.text, lang()), severityKind(n.level)))));
 }
 
 function metricsPanel(r) {
@@ -57,14 +58,14 @@ function metricsPanel(r) {
       el('div', { class: 'card-head' }, el('h3', { text: t('model.protocol_title') })),
       el('dl', { class: 'kv' },
         el('dt', { text: t('model.time_column') }),
-        el('dd', { text: r.split.time_column || `— (${r.split.mode})` }),
+        el('dd', { text: r.split.time_column || `— (${t(`results.split_${r.split.mode}`)})` }),
         el('dt', { text: t('model.feature_selection') }),
         el('dd', { text: r.feature_selection?.applied
-          ? `${r.n_features_in} → ${r.feature_selection.kept.length} · ${r.feature_selection.reason}`
-          : (r.feature_selection?.reason || t('common.no')) }),
-        el('dt', { text: 'Transformación del objetivo' }),
+          ? `${r.n_features_in} → ${r.feature_selection.kept.length} · ${traducir(r.feature_selection.reason, lang())}`
+          : (traducir(r.feature_selection?.reason, lang()) || t('common.no')) }),
+        el('dt', { text: t('results.target_transform') }),
         el('dd', { text: r.target_transform.log
-          ? `logarítmica · smearing ${dec(r.target_transform.smearing, 4)}` : t('common.none') }),
+          ? `${t('results.log_transform')} · smearing ${dec(r.target_transform.smearing, 4)}` : t('common.none') }),
         el('dt', { text: t('common.seconds') }), el('dd', { text: num(r.seconds, 1) }))));
 }
 
@@ -79,7 +80,7 @@ function leaderboardPanel(r) {
         align: 'right', format: (v) => metricValue(metric, v) },
       { key: (row) => row.holdout[metric], label: `${metric} · ${t('results.holdout_window')}`,
         align: 'right', render: (v) => el('span', { class: 'strong', text: metricValue(metric, v) }) },
-      { key: 'n_trials', label: 'Configuraciones', align: 'right', format: (v) => num(v) },
+      { key: 'n_trials', label: t('results.settings_tried'), align: 'right', format: (v) => num(v) },
       { key: 'calibrated', label: t('results.calibrated'), render: (v) => (v ? badge(t('common.yes'), 'ok') : '—') },
     ], r.leaderboard),
     charts.bars(r.leaderboard.map((b) => ({
@@ -97,7 +98,7 @@ function variablesPanel(r) {
   if (f.narrative?.length) {
     box.appendChild(el('div', { class: 'card' },
       el('div', { class: 'card-head' }, el('h3', { text: t('results.variables') })),
-      ...f.narrative.map((x) => el('p', { class: 'small', text: x }))));
+      ...f.narrative.map((x) => el('p', { class: 'small', text: traducir(x, lang()) }))));
   }
   const withPerm = f.ranking.filter((x) => x.permutation_drop_pct != null);
   if (withPerm.length) {
@@ -114,9 +115,9 @@ function variablesPanel(r) {
     { key: 'native', label: t('results.native_importance'), align: 'right', format: (v) => dec(v, 4) },
     { key: 'shap_mean_abs', label: t('results.shap_value'), align: 'right',
       format: (v) => (v == null ? '—' : dec(v, 4)) },
-    { key: 'shap_direction', label: t('results.shap_direction'), format: (v) => v || '—' },
+    { key: 'shap_direction', label: t('results.shap_direction'), format: (v) => traducir(v, lang()) || '—' },
   ], f.ranking, { maxHeight: '520px' })));
-  (f.method_notes || []).forEach((n) => box.appendChild(note(n)));
+  (f.method_notes || []).forEach((n) => box.appendChild(note(traducir(n, lang()))));
   return box;
 }
 
@@ -164,7 +165,7 @@ function diagnosticsPanel(r) {
       box.appendChild(el('div', { class: 'card mt-2' },
         el('div', { class: 'card-head' },
           el('div', {}, el('h3', { text: t('results.confusion') }),
-            el('div', { class: 'card-sub', text: `Umbral ${dec(c.umbral, 4)}` }))),
+            el('div', { class: 'card-sub', text: `${t('results.threshold')} ${dec(c.umbral, 4)}` }))),
         table([
           { key: 'row', label: '' },
           { key: 'pos', label: t('results.pred_positive'), align: 'right', format: (v) => num(v) },
@@ -177,12 +178,12 @@ function diagnosticsPanel(r) {
   } else if (r.task === 'regression') {
     if (d.totals) {
       box.appendChild(el('div', { class: 'grid grid-3 mb-2' },
-        el('div', { class: 'stat' }, el('div', { class: 'stat-label', text: 'Total real' }),
+        el('div', { class: 'stat' }, el('div', { class: 'stat-label', text: t('results.total_real') }),
           el('div', { class: 'stat-value', text: num(d.totals.real, 0) })),
-        el('div', { class: 'stat' }, el('div', { class: 'stat-label', text: 'Total predicho' }),
+        el('div', { class: 'stat' }, el('div', { class: 'stat-label', text: t('results.total_predicted') }),
           el('div', { class: 'stat-value', text: num(d.totals.predicho, 0) })),
         el('div', { class: `stat ${Math.abs(d.totals.desvio_pct || 0) > 5 ? 'warn' : 'ok'}` },
-          el('div', { class: 'stat-label', text: 'Desvío del total' }),
+          el('div', { class: 'stat-label', text: t('results.total_gap') }),
           el('div', { class: 'stat-value', text: pct(d.totals.desvio_pct, 2, true) }))));
     }
     if (d.scatter?.length) {
@@ -202,10 +203,10 @@ function diagnosticsPanel(r) {
     }
   } else if (d.per_class?.length) {
     box.appendChild(table([
-      { key: 'clase', label: 'Clase' },
+      { key: 'clase', label: t('results.class') },
       { key: 'soporte', label: t('results.support'), align: 'right', format: (v) => num(v) },
       { key: 'recall', label: 'Recall', align: 'right', format: (v) => pct(v, 1) },
-      { key: 'precision', label: 'Precisión', align: 'right', format: (v) => pct(v, 1) },
+      { key: 'precision', label: t('results.precision'), align: 'right', format: (v) => pct(v, 1) },
     ], d.per_class));
     if (d.confusion_matrix) {
       box.appendChild(charts.heatmap(d.classes || [], d.confusion_matrix.map((row) => {
@@ -260,7 +261,7 @@ function actionsBar(r, host) {
     const ch = r.champion;
     const top = (r.features.ranking || []).slice(0, 3).map((x) => x.column).join(', ');
     return `${t('results.champion')}: ${ch.model}. ${r.metric} ${dec(ch.holdout[r.metric], 4)} `
-      + `${t('results.holdout_window')}. ${r.verdict.notes.map((n) => n.text).join(' ')} `
+      + `${t('results.holdout_window')}. ${r.verdict.notes.map((n) => traducir(n.text, lang())).join(' ')} `
       + `${t('results.variables')}: ${top}.`;
   };
 
