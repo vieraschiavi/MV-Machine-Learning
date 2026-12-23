@@ -1,5 +1,9 @@
 # Proyecciones: qué motor se eligió y por qué
 
+> Esto describe el motor de la modalidad **Rápida**. El pronóstico mensual de
+> hasta 5 años, con meses ciegos y explicación, está en
+> [PRONOSTICO.md](PRONOSTICO.md).
+
 Este documento existe porque la decisión no fue de gusto: se midió. Todo lo
 que hay acá se reproduce con
 

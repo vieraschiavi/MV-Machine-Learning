@@ -281,6 +281,19 @@ farmacovigilancia. Sale a Power BI y a un modelo estrella para el Lakehouse de
 Fabric que se cruza con Analysis Services
 ([guía técnica](docs/RELACIONAMIENTO.md)).
 
+### 7 sexies. Pronóstico mensual, de 1 a 5 años, desde cualquier modelo semántico
+
+Los últimos 60 meses reales contra lo que se habría proyectado, y de 12 a 60 meses
+hacia adelante. Compiten hasta ocho métodos, los hiperparámetros se ajustan solos y
+el error que se informa sale de los últimos 12 meses, que no se usan para elegir
+nada. Explica el resultado con KPIs, SHAP, correlaciones, estacionalidad y el
+detalle de cada modelo probado, y cuando los datos no alcanzan lo dice.
+
+Sirve sobre cualquier dataset o sobre un modelo de Power BI, Fabric o Analysis
+Services: lee el `.pbit`, `.bim`, TMDL o PBIP, arma el DAX y trae la serie. Sale a
+Excel con gráficos, a Power BI con medidas y modelo semántico, y desde un notebook
+con `mv.proyectar` ([guía y mediciones](docs/PRONOSTICO.md)).
+
 ### 8. Tres idiomas y sistema de audio
 
 Español, inglés y portugués, con los tres diccionarios verificados por una
@@ -459,6 +472,9 @@ pipeline por motivos que no son del código.
 * [Portafolio y mercado](docs/PORTAFOLIO_Y_MERCADO.md) — matriz de
   contribución y mix, agente de mercado (actual y latente) y cómo armar en
   Power BI la página con el formato de la lámina de contribución.
+* [Pronóstico mensual](docs/PRONOSTICO.md) — cómo elige el modelo, cuánto erró
+  contra una competencia pública, cómo leer la pantalla y cómo conectarlo a un
+  modelo semántico.
 * [Puesta en producción](docs/PRODUCCION.md) — paso a paso por plataforma para
   dejar el cobro, las licencias y el panel andando, sin correr un solo comando.
 * [Análisis del negocio](docs/MV-AutoML-Studio-Analisis.xlsx) — calificación por

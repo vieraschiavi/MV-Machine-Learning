@@ -60,6 +60,42 @@ def test_un_perfil_viejo_sin_tamano_usa_solo_los_umbrales():
     assert r["ruido"] == 0 and r["nivel"] == "fuerte"
 
 
+# Una probabilidad calibrada es escalonada: muchas filas comparten el mismo valor. El mismo
+# escalón puede salir 0,584091 en una fila y un bit más arriba en otra, según el orden de las
+# sumas (versión de numpy o xgboost, cantidad de núcleos). Así se puso rojo el CI de main.
+_ESCALONES = np.array([0.170673, 0.28125, 0.361, 0.471591, 0.501482, 0.584091, 0.668706])
+_PESOS = np.array([0.06, 0.05, 0.10, 0.06, 0.14, 0.40, 0.19])
+
+
+def _escalonada(n: int, semilla: int, bit_de_mas: float = 0.0) -> pd.Series:
+    """Muestra de una probabilidad escalonada; una fracción del escalón grande, un bit corrida."""
+    rng = np.random.default_rng(semilla)
+    x = rng.choice(_ESCALONES, n, p=_PESOS)
+    grande = np.flatnonzero(x == 0.584091)
+    corridas = grande[: int(len(grande) * bit_de_mas)]
+    x[corridas] = np.nextafter(0.584091, 1.0)
+    return pd.Series(x)
+
+
+def test_el_redondeo_de_la_ultima_cifra_no_es_deriva():
+    perfil = D.perfilar_columna(_escalonada(2000, semilla=1, bit_de_mas=0.3))
+    # un escalón partido en dos por un bit no abre un tramo de ancho cero
+    assert len(perfil["cortes"]) == len(set(np.float32(perfil["cortes"]))), perfil["cortes"]
+    r = D.comparar(perfil, _escalonada(2000, semilla=2))
+    assert r["psi"] < D.UMBRAL_MODERADA and r["nivel"] == "estable", r
+
+
+def test_un_perfil_guardado_con_cortes_casi_repetidos_se_compara_bien():
+    # Perfiles de modelos ya entrenados: tienen el tramo de ancho cero guardado con su proporción.
+    # Al comparar se junta con el de al lado en vez de dar una falsa alarma.
+    a = 0.584091
+    perfil = {"tipo": "numerica", "cortes": [0.361, 0.501482, a, float(np.nextafter(a, 1.0)), 0.668706],
+              # el escalón grande (0,40) quedó partido: 0,28 en el tramo de ancho cero y 0,12 arriba
+              "props": [0.11, 0.16, 0.14, 0.28, 0.12, 0.19, 0.0], "nulos": 0.0, "n": 2000}
+    r = D.comparar(perfil, _escalonada(2000, semilla=3))
+    assert r["psi"] < D.UMBRAL_MODERADA and r["nivel"] == "estable", r
+
+
 def test_un_corrimiento_de_una_desviacion_es_deriva_fuerte():
     r = D.comparar(D.perfilar_columna(_normal(5000)), _normal(5000, media=1.0, semilla=3))
     assert r["psi"] >= D.UMBRAL_FUERTE
