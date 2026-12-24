@@ -12,6 +12,7 @@ __pycache__/
 build/
 dist/
 .venv/
+.venv-voz/
 venv/
 env/
 .pytest_cache/

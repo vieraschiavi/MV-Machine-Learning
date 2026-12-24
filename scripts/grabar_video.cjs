@@ -23,7 +23,7 @@
  * cambia el texto de la narración hay que correr ese primero.
  */
 const { chromium } = require('playwright');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, spawnSync } = require('node:child_process');
 
 /** ffmpeg explica sus fallas por stderr; sin esto llegan como un array de bytes. */
 function ffmpeg(args) {
@@ -337,6 +337,11 @@ function escenasTablero(tramos) {
  */
 function escenasRecorrido(tramos) {
   const seg = (i) => tramos[i].t;
+  // Cambiar de pantalla lleva menos de medio segundo —todo viene calculado del
+  // precalentamiento—, así que se hace en la pausa entre frase y frase. Con uno o
+  // dos segundos de adelanto la voz seguía nombrando las correlaciones cuando en
+  // pantalla ya había otra cosa.
+  const antes = (i) => seg(i) - 0.6;
   const cfg = DATOS[IDIOMA] || DATOS.es;
   const ir = (hash) => async (p) => { await p.evaluate((h) => { location.hash = h; }, hash); };
   const bajar = (px) => async (p) => { await p.mouse.wheel(0, px); };
@@ -364,15 +369,12 @@ function escenasRecorrido(tramos) {
         await ficha.scrollIntoViewIfNeeded({ timeout: 4000 })
           .catch(() => p.mouse.wheel(0, 420));
       } },
-    // Un segundo de adelanto alcanza: el perfil viene calculado del
-    // precalentamiento. Con dos, en inglés y portugués —donde la frase anterior
-    // dura menos— la pantalla se iba mientras la voz todavía contaba las filas.
-    { en: seg(3) - 1, hacer: async (p) => {
+    { en: antes(3), hacer: async (p) => {
         await ir('#/explore')(p);
         await pestania(0)(p);
       } },
     { en: seg(4),  hacer: bajar(360) },
-    { en: seg(5) - 1, hacer: async (p) => { await arriba(p); await pestania(1)(p); } },
+    { en: antes(5), hacer: async (p) => { await arriba(p); await pestania(1)(p); } },
     // «las notas escritas a mano»: la tarjeta de esa columna, buscada por su
     // nombre. Con un scroll a ciegas la voz hablaba de las notas mientras en
     // pantalla estaba el importe adeudado.
@@ -381,14 +383,12 @@ function escenasRecorrido(tramos) {
         await tarjeta.scrollIntoViewIfNeeded({ timeout: 4000 })
           .catch(() => p.mouse.wheel(0, 420));
       } },
-    // El mapa ya viene calculado del precalentamiento, así que no hace falta
-    // adelantarse tres segundos: adelantarse tanto se comía el final del tramo
-    // anterior, que hablaba de otra pantalla. Igual se espera al dibujo.
-    { en: seg(7) - 1, hacer: async (p) => {
+    // El mapa ya viene calculado del precalentamiento; igual se espera al dibujo.
+    { en: antes(7), hacer: async (p) => {
         await arriba(p);
         await pestania(3, '.view.active svg rect')(p);
       } },
-    { en: seg(8) - 2, hacer: async (p) => {
+    { en: antes(8), hacer: async (p) => {
         await ir('#/ingenieria')(p);
         await p.waitForSelector('.view.active .card', { timeout: 6000 });
       } },
@@ -430,7 +430,7 @@ function escenasRecorrido(tramos) {
         await p.waitForTimeout(400);
         await entrenar.click({ timeout: 4000 });
       } },
-    { en: seg(14) - 2, hacer: async (p) => {
+    { en: antes(14), hacer: async (p) => {
         await ir('#/results')(p);
         // Con el número en pantalla cuando la voz lo menciona, no dos segundos
         // después: se espera al valor, no a un tiempo fijo.
@@ -440,14 +440,14 @@ function escenasRecorrido(tramos) {
     // Resultados también tiene pestañas: el peso de cada variable vive en la
     // tercera. Haciendo scroll nomás, la voz explicaba las variables sobre la
     // tabla de métricas.
-    { en: seg(16) - 1, hacer: async (p) => {
+    { en: antes(16), hacer: async (p) => {
         await arriba(p);
         await p.locator('.view.active .tab').nth(2).click({ timeout: 8000 }).catch(() => {});
       } },
     { en: seg(17), hacer: bajar(320) },
-    { en: seg(18) - 1, hacer: ir('#/export') },
+    { en: antes(18), hacer: ir('#/export') },
     // El cierre mira para adelante: el gráfico con lo que pasó y lo que viene.
-    { en: seg(19) - 0.6, hacer: async (p) => {
+    { en: antes(19), hacer: async (p) => {
         await elegirVentas(p);
         await ir('#/proyeccion')(p);
         await p.waitForSelector('.view.active #pron-serie svg', { timeout: 8000 });
@@ -539,10 +539,30 @@ function filtroDeImagen(recorte, espera, duracion) {
   return `${pasos.join(',')},trim=duration=${duracion}[v]`;
 }
 
+const audioDe = (i) => path.join(AUDIO, `${NOMBRE}-${IDIOMA}-${String(i).padStart(2, '0')}.mp3`);
+
+/** Segundos que dura un audio, leídos de lo que ffmpeg cuenta del archivo. */
+function segundosDe(archivo) {
+  const { stderr } = spawnSync(FFMPEG, ['-hide_banner', '-i', archivo], { encoding: 'utf8' });
+  const m = /Duration: (\d+):(\d+):([\d.]+)/.exec(stderr);
+  if (!m) throw new Error(`no pude medir ${archivo}`);
+  return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+}
+
+// Lo que la última pantalla queda a la vista cuando la voz ya terminó: alcanza
+// para leerla sin que parezca que el video se colgó en silencio.
+const COLA = 3.5;
+
+/** Hasta dónde llega el video: el final de la última frase y un respiro. */
+function largoDelVideo(tramos) {
+  const ultimo = tramos.length - 1;
+  return Math.ceil(tramos[ultimo].t + segundosDe(audioDe(ultimo)) + COLA);
+}
+
 /** Une los tramos de audio en una sola pista, cada uno en su segundo. */
 function pistaDeAudio(tramos, duracion, salida) {
   const partes = tramos
-    .map((tr, i) => ({ tr, i, f: path.join(AUDIO, `${NOMBRE}-${IDIOMA}-${String(i).padStart(2, '0')}.mp3`) }))
+    .map((tr, i) => ({ tr, i, f: audioDe(i) }))
     .filter((x) => fs.existsSync(x.f));
   if (!partes.length) throw new Error(`no hay audio en ${AUDIO} para ${IDIOMA}`);
 
@@ -564,7 +584,7 @@ function pistaDeAudio(tramos, duracion, salida) {
   if (!fs.existsSync(CHROME)) throw new Error(`no encuentro Chromium en ${CHROME}`);
   console.log(`ffmpeg: ${FFMPEG}`);
   const tramos = guion(NOMBRE, IDIOMA);
-  const duracion = Math.ceil(tramos[tramos.length - 1].t) + 11;   // cola para leer la última pantalla
+  const duracion = largoDelVideo(tramos);
   console.log(`${NOMBRE}-${IDIOMA}: ${tramos.length} tramos, ${duracion} s`);
 
   const ds = await preparar();

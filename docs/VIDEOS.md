@@ -21,6 +21,37 @@ Una sola fuente para las tres cosas. El subtítulo no puede decir algo distinto
 de lo que se escucha porque sale del mismo archivo, y hay una prueba que lo
 comprueba (`backend/tests/test_sitio.py`).
 
+## La voz
+
+La de los videos de **MV Kobra AI**, la misma en los tres idiomas, para que los
+productos de la casa suenen a uno solo. Es la locución del video del Copiloto,
+reproducida con Chatterbox (licencia MIT) en la propia máquina: no hay clave, no
+se paga por carácter y el texto no sale a ningún servicio. En castellano
+pronuncia la «ll» y la «y» como en el Río de la Plata.
+
+La muestra se baja del repositorio de Kobra, clavada en un commit y con su
+huella; los pasos para instalar el motor están arriba de todo en
+`web/video/voz_kobra.py`. Sin tarjeta gráfica tarda alrededor de un minuto por
+frase, y sólo se vuelve a decir lo que cambió.
+
+La muestra habla castellano. En inglés y en portugués la misma voz se apura, así
+que esos idiomas llevan otro ajuste y un tope de velocidad; lo que lo pasa se
+estira sin cambiar el tono.
+
+A veces una palabra sale mal dicha aunque el ritmo sea bueno («gatos» por
+«datos»). Conviene escuchar todo antes de filmar. Para repetir una sola frase se
+anota otra semilla en `web/video/tomas.json`, con el texto como clave:
+
+```json
+{ "es": { "Con un clic, prueba distintos métodos sobre tus datos.": 142 } }
+```
+
+y se borra su `.mp3` de `web/video/.audio/`. Si después cambia el texto, la
+elección deja de valer sola.
+
+Con `MV_VOZ` se puede pedir otra (`edge`, `piper` o `elevenlabs`). Si la voz
+elegida falla, el proceso se corta: nunca sigue con otra a mitad de un video.
+
 ## Regenerar todo
 
 ```bash
@@ -28,7 +59,7 @@ comprueba (`backend/tests/test_sitio.py`).
 MV_API_TOKEN=tok-video ./scripts/run.sh
 
 # 2. después de tocar cualquier texto de guiones.js
-python web/video/cronometrar.py
+.venv-voz/bin/python web/video/cronometrar.py
 
 # 3. filmar (tres videos × tres idiomas)
 MV_API_TOKEN=tok-video node scripts/grabar_video.cjs recorrido es
@@ -120,10 +151,15 @@ la voz no dice «AUC» ni «holdout». Quien mira el video decide si le sirve el
 producto, no si entiende la sigla: «cuanto más cerca de uno, mejor separa a los
 que pagan de los que no» explica lo mismo y lo entiende cualquiera.
 
-**El audio se cachea por texto, no por número de tramo.** Al lado de cada mp3
-queda el texto que lo generó. Sin eso, cambiar una frase dejaba el audio viejo
-en su lugar y el video seguía diciendo lo de antes mientras el subtítulo mostraba
-lo nuevo.
+**El audio se cachea por voz y por texto, no por número de tramo.** Al lado de
+cada mp3 quedan los dos. Sin el texto, cambiar una frase dejaba el audio viejo en
+su lugar y el video seguía diciendo lo de antes mientras el subtítulo mostraba lo
+nuevo; sin la voz, cambiar de voz no cambiaba nada.
+
+**Las frases llegan sin aire en las puntas.** Cada audio traía su propio silencio
+y a eso se le sumaba la pausa del guion: entre frase y frase quedaban casi dos
+segundos, que se oían como demora. Ahora se recorta y la pausa la decide un solo
+número, `PAUSA` en `cronometrar.py`.
 
 **La página tiene que cambiar el archivo, no sólo los textos.** Los seis videos
 existían desde hacía semanas, pero `setLang()` llamaba a una función
