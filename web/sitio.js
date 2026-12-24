@@ -9,11 +9,11 @@ var IDIOMAS = ["es", "pt", "en"];
 var IDIOMA_LARGO = { es: "Español", en: "English", pt: "Português" };
 /* Los videos se sirven con caché de un año. Cuando se vuelven a filmar hay que
    subir este número (y el del HTML), o quien ya vino sigue viendo el viejo. */
-var VERSION_VIDEO = "?v=2";
+var VERSION_VIDEO = "?v=3";
 var DURACION = {
-  recorrido:  { es: "1:58", pt: "2:06", en: "2:05" },
-  proyeccion: { es: "1:18", pt: "1:25", en: "1:19" },
-  tablero:    { es: "0:56", pt: "1:01", en: "0:56" }
+  recorrido:  { es: "1:31", pt: "1:34", en: "1:41" },
+  proyeccion: { es: "1:00", pt: "1:01", en: "1:04" },
+  tablero:    { es: "0:51", pt: "0:54", en: "0:54" }
 };
 var CUR = "es";
 var CICLO = "mes";

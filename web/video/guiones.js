@@ -296,7 +296,7 @@ window.NARRACION = {
         "text": "The dashboard builds itself from any dataset or SQL query."
       },
       {
-        "t": 4.8,
+        "t": 4.7,
         "text": "The platform detects the metrics, the dimensions and the time column, and decides what is worth showing."
       },
       {
@@ -316,7 +316,7 @@ window.NARRACION = {
         "text": "The whole dashboard exports to Excel or CSV with the filters applied, one sheet per chart."
       },
       {
-        "t": 40.4,
+        "t": 40.3,
         "text": "And you can ask it in plain language. It translates the question into SQL, actually runs it against the data and answers from the real result, not from memory."
       }
     ],
@@ -358,51 +358,51 @@ window.NARRACION = {
         "text": "Ahora mirá para adelante: cuánto podés vender el año que viene, y cuánto creerle a ese número."
       },
       {
-        "t": 5.8,
+        "t": 6.1,
         "text": "Elegís qué proyectar. Acá, las ventas de cada mes, abiertas por país."
       },
       {
-        "t": 10.7,
+        "t": 10.9,
         "text": "Y hasta cuándo: de uno a cinco años."
       },
       {
-        "t": 13.4,
+        "t": 13.7,
         "text": "Con un clic, prueba distintos métodos sobre tus datos."
       },
       {
-        "t": 17.0,
+        "t": 17.2,
         "text": "Vuelve a varios momentos del pasado, proyecta sin ver lo que vino después, y se pone nota."
       },
       {
-        "t": 22.2,
-        "text": "Primero, la respuesta: para qué sirve, cuánto viene, y cuánto erró en meses que no había visto."
+        "t": 22.4,
+        "text": "Primero, la respuesta: para qué sirve, cuánto viene, y cuánto se equivocó en meses que no había visto."
       },
       {
-        "t": 28.0,
+        "t": 29.0,
         "text": "En azul, lo que pasó. En naranja, lo que viene, con el margen de cuánto puede moverse."
       },
       {
-        "t": 33.8,
+        "t": 34.8,
         "text": "Mes a mes, lo que pasó al lado de lo que habría proyectado."
       },
       {
-        "t": 37.4,
-        "text": "Te muestra todos los métodos que compitieron, y cuánto erró cada uno."
+        "t": 38.4,
+        "text": "Te muestra todos los métodos que compitieron, y cuánto se equivocó cada uno."
       },
       {
-        "t": 41.3,
+        "t": 42.7,
         "text": "Qué empuja el número para arriba, y qué lo tira para abajo."
       },
       {
-        "t": 44.8,
+        "t": 46.2,
         "text": "La misma proyección, abierta por país."
       },
       {
-        "t": 47.8,
+        "t": 49.2,
         "text": "Y si los datos no dan para proyectar, también te lo dice."
       },
       {
-        "t": 51.2,
+        "t": 52.6,
         "text": "Todo baja a Excel, con sus gráficos, listo para la reunión."
       }
     ],
