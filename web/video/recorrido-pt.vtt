@@ -1,105 +1,105 @@
 WEBVTT
 
-00:00:00.600 --> 00:00:06.338 line:-1 align:center size:84%
+00:00:00.600 --> 00:00:05.234 line:-1 align:center size:84%
 MV AutoML Studio. De uma planilha a
 um modelo que prevê, sem escrever
 
-00:00:06.338 --> 00:00:08.500 line:-1 align:center size:84%
+00:00:05.234 --> 00:00:06.980 line:-1 align:center size:84%
 uma única linha de código.
 
-00:00:09.300 --> 00:00:15.390 line:-1 align:center size:84%
+00:00:07.500 --> 00:00:10.710 line:-1 align:center size:84%
 Você começa trazendo os dados. Um
 Excel, um CSV, ou direto do seu
 
-00:00:15.390 --> 00:00:16.790 line:-1 align:center size:84%
+00:00:10.710 --> 00:00:12.110 line:-1 align:center size:84%
 servidor.
 
-00:00:17.600 --> 00:00:21.660 line:-1 align:center size:84%
+00:00:12.600 --> 00:00:15.650 line:-1 align:center size:84%
 Solta o arquivo e pronto: três mil
 linhas lidas.
 
-00:00:22.500 --> 00:00:26.150 line:-1 align:center size:84%
+00:00:16.100 --> 00:00:18.670 line:-1 align:center size:84%
 A plataforma sozinha diz o que tem
 lá dentro.
 
-00:00:26.900 --> 00:00:31.990 line:-1 align:center size:84%
+00:00:19.200 --> 00:00:22.970 line:-1 align:center size:84%
 Quanto falta, o que se repete, qual
 coluna não serve para nada.
 
-00:00:32.800 --> 00:00:37.640 line:-1 align:center size:84%
+00:00:23.500 --> 00:00:26.560 line:-1 align:center size:84%
 E coluna por coluna: os valores, os
 dias de atraso, o canal pelo qual se
 
-00:00:37.640 --> 00:00:39.040 line:-1 align:center size:84%
+00:00:26.560 --> 00:00:27.960 line:-1 align:center size:84%
 ligou.
 
-00:00:39.800 --> 00:00:44.220 line:-1 align:center size:84%
+00:00:28.400 --> 00:00:32.070 line:-1 align:center size:84%
 Até as anotações escritas à mão ela
 lê e soma à análise.
 
-00:00:45.000 --> 00:00:50.180 line:-1 align:center size:84%
+00:00:32.600 --> 00:00:35.930 line:-1 align:center size:84%
 Aqui se vê o que anda junto com o
 quê. Quanto mais forte a cor, mais
 
-00:00:50.180 --> 00:00:51.580 line:-1 align:center size:84%
+00:00:35.930 --> 00:00:37.330 line:-1 align:center size:84%
 se acompanham.
 
-00:00:52.400 --> 00:00:56.770 line:-1 align:center size:84%
+00:00:37.800 --> 00:00:41.400 line:-1 align:center size:84%
 Também diz o que identifica cada
 linha e se falta algum período.
 
-00:00:57.600 --> 00:01:01.790 line:-1 align:center size:84%
+00:00:41.900 --> 00:00:44.890 line:-1 align:center size:84%
 Agora você diz o que quer saber, com
 as suas palavras: se o cliente vai
 
-00:01:01.790 --> 00:01:03.190 line:-1 align:center size:84%
+00:00:44.890 --> 00:00:46.290 line:-1 align:center size:84%
 pagar.
 
-00:01:04.000 --> 00:01:07.740 line:-1 align:center size:84%
+00:00:46.800 --> 00:00:49.540 line:-1 align:center size:84%
 Ela entende, encontra a coluna e
 monta o plano.
 
-00:01:08.500 --> 00:01:13.680 line:-1 align:center size:84%
+00:00:50.100 --> 00:00:54.080 line:-1 align:center size:84%
 Reconhece que é uma pergunta de sim
 ou não, e diz com quanta confiança.
 
-00:01:14.500 --> 00:01:18.700 line:-1 align:center size:84%
+00:00:54.600 --> 00:00:58.100 line:-1 align:center size:84%
 Depois prepara os dados e tira o que
 já tem a resposta dentro.
 
-00:01:19.500 --> 00:01:24.880 line:-1 align:center size:84%
+00:00:58.600 --> 00:01:02.540 line:-1 align:center size:84%
 Treina. Testa famílias de modelos
 diferentes e fica com a melhor.
 
-00:01:25.700 --> 00:01:30.400 line:-1 align:center size:84%
+00:01:03.000 --> 00:01:06.060 line:-1 align:center size:84%
 O resultado é medido sobre dados que
 o modelo nunca viu. É o número que
 
-00:01:30.400 --> 00:01:31.800 line:-1 align:center size:84%
+00:01:06.060 --> 00:01:07.460 line:-1 align:center size:84%
 vale.
 
-00:01:32.600 --> 00:01:37.110 line:-1 align:center size:84%
+00:01:08.000 --> 00:01:11.960 line:-1 align:center size:84%
 Quanto mais perto de um, melhor
 separa quem paga de quem não paga.
 
-00:01:37.900 --> 00:01:42.080 line:-1 align:center size:84%
+00:01:12.400 --> 00:01:15.450 line:-1 align:center size:84%
 E explica por quê: o que pesa e para
 que lado empurra.
 
-00:01:42.900 --> 00:01:48.170 line:-1 align:center size:84%
+00:01:16.000 --> 00:01:19.620 line:-1 align:center size:84%
 Falar com a pessoa é o que mais
 pesa. Quanto mais velha a dívida,
 
-00:01:48.170 --> 00:01:49.570 line:-1 align:center size:84%
+00:01:19.620 --> 00:01:21.020 line:-1 align:center size:84%
 menos se recebe.
 
-00:01:50.400 --> 00:01:53.930 line:-1 align:center size:84%
-Tudo baixa para Excel, pronto para
+00:01:21.500 --> 00:01:23.950 line:-1 align:center size:84%
+Tudo vai para o Excel, pronto para
 usar.
 
-00:01:54.700 --> 00:01:59.097 line:-1 align:center size:84%
+00:01:24.400 --> 00:01:28.198 line:-1 align:center size:84%
 E se os seus dados têm data, ela
 também projeta o que vem pela
 
-00:01:59.097 --> 00:02:00.870 line:-1 align:center size:84%
+00:01:28.198 --> 00:01:29.730 line:-1 align:center size:84%
 frente, com a sua margem.

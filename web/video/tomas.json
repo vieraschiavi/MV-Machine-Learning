@@ -1,5 +1,24 @@
 {
-  "es": {},
-  "en": {},
-  "pt": {}
+  "es": {
+    "Con un clic, prueba distintos métodos sobre tus datos.": 142,
+    "Vuelve a varios momentos del pasado, proyecta sin ver lo que vino después, y se pone nota.": 342,
+    "Primero, la respuesta: para qué sirve, cuánto viene, y cuánto erró en meses que no había visto.": 142,
+    "Y si los datos no dan para proyectar, también te lo dice.": 142,
+    "Reconoce que es una pregunta de sí o no, y te dice con cuánta confianza.": 142
+  },
+  "en": {
+    "The whole dashboard exports to Excel or CSV with the filters applied, one sheet per chart.": 342,
+    "And column by column: the amounts, the days overdue, the channel used to call.": 242,
+    "Filters recalculate everything: indicators, series, bars and table.": 142,
+    "What pushes the number up, and what pulls it down.": 242,
+    "In blue, what happened. In orange, what is coming, with the margin it can move within.": 142,
+    "It recognises it's a yes-or-no question, and tells you how confident it is.": 142,
+    "Talking to the person is what weighs the most. The older the debt, the less gets collected.": 142,
+    "It even reads the notes typed by hand and adds them to the analysis.": 242
+  },
+  "pt": {
+    "Quanto mais perto de um, melhor separa quem paga de quem não paga.": 142,
+    "O resultado é medido sobre dados que o modelo nunca viu. É o número que vale.": 242,
+    "Ele volta a vários momentos do passado, projeta sem ver o que veio depois, e se dá uma nota.": 242
+  }
 }
